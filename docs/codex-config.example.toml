@@ -1,0 +1,11 @@
+# ~/.codex/config.toml に追記して `codex -p ctf` / `codex exec -p ctf "..."` で使う
+# キー名は Codex のバージョンで変わることがあるので `codex --help` と公式ドキュメントで要確認
+
+[profiles.ctf]
+model_reasoning_effort = "high"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+# 問題サーバーへの接続が必要な問題のときだけ true にする
+network_access = false

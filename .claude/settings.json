@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Read", "Edit", "Write", "Glob", "Grep",
+      "Bash(python3:*)", "Bash(uv:*)", "Bash(file:*)", "Bash(strings:*)", "Bash(xxd:*)",
+      "Bash(binwalk:*)", "Bash(exiftool:*)", "Bash(foremost:*)", "Bash(zsteg:*)", "Bash(steghide:*)",
+      "Bash(tshark:*)", "Bash(vol:*)", "Bash(r2:*)", "Bash(objdump:*)", "Bash(checksec:*)",
+      "Bash(base64:*)", "Bash(openssl:*)", "Bash(jq:*)", "Bash(unzip:*)", "Bash(7z:*)", "Bash(tar:*)",
+      "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(find:*)",
+      "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)"
+    ],
+    "ask": [
+      "Bash(curl:*)", "Bash(wget:*)", "Bash(nc:*)", "Bash(ffuf:*)", "Bash(hashcat:*)", "Bash(john:*)",
+      "WebFetch"
+    ],
+    "deny": [
+      "Bash(nmap:*)", "Bash(masscan:*)", "Bash(sqlmap:*)", "Bash(hydra:*)",
+      "Bash(git push:*)", "Bash(rm -rf:*)", "Bash(sudo:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|WebFetch",
+        "hooks": [{ "type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/scope_guard.py\"" }]
+      }
+    ]
+  }
+}
