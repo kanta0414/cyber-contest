@@ -25,6 +25,7 @@ challenges/<genre>/<name>/
 - **短時間に何度も誤答すると5分間提出不可**。フラグ候補は必ずローカルで再現・形式確認してから人間に渡す。複数候補を総当たりで提出させない
 - 誤答そのものに減点はない。そのため人間は、recon が平文で見つけた候補を検証前に1回だけ提出してよい（速攻レーン。`tools/board.sh copy`）。Incorrect なら stuck に戻るので、Claude が引き取って検証する
 - **ヒント方針（11/28 人間が決定）: 15:00 までは使わない。15:00 以降、あと一歩まで来ている高配点問題にだけ使う。** ヒントを開くのは人間。AI は「どの問題の何番目のヒントを、何点で」を提案するだけ
+- **例外: コスト 0 点のヒントは減点がないので、時刻に関係なくすぐ開く**（README.md の「ヒント: #n: 0点」を見たら board.sh ask で人間に頼む）
 - 問題サーバーの接続先は各問題文にある。`tools/import-ctfd.py` が scope.txt の候補を出す
 
 ## OSINT の進め方
@@ -43,7 +44,7 @@ challenges/<genre>/<name>/
 
 ## ダウンロードの事前承認（11/28 人間が許可）
 - 次のダウンロードは確認なしで行ってよい: CTFd の配布ファイル（上の手順）、scope.txt にある問題サーバーからの取得、公式例題・過去問ページの配布ファイル
-- 保存先は challenges/<genre>/<name>/files/（または work/）。配布ファイルは実行しない（.exe は静的解析のみ）
+- 保存先は challenges/<genre>/<name>/files/（または work/）。配布ファイルを直接は実行しない（動かすときは下の「重い処理とメモリ」の sandbox.sh の中だけ）
 - それ以外の場所からのダウンロードは、ファイル名・取得元・サイズを示して人間に確認する
 
 ## 解き方の手順
@@ -80,7 +81,10 @@ challenges/<genre>/<name>/
 ## 重い処理とメモリ（PC は 7GB）
 - Ghidra は `bash tools/ghidra-decompile.sh <bin>` で使う（全関数の C を work/ に出す。1〜2分。ロックで同時に1本だけ）
 - .NET は `ilspycmd -p -o work/ilspy <exe>`、PyInstaller は `pyinstxtractor-ng <exe>` → 中の .pyc を `pycdc`（recon が自動で実行する）
-- 配布された .exe / ELF は実行しない（静的解析のみ）。ソースが配られた問題は写しを work/ でコンパイルして動かしてよい
+- 配布された .exe / ELF を**直接は実行しない**。動かす必要があるとき（Pwn のローカル試験、gdb、ltrace など）は work/ に写して `bash tools/sandbox.sh -C challenges/<genre>/<name>/work ./<bin>` の中で動かす（bubblewrap。ネットワークなし、書き込めるのは work/ だけ、ホームの認証情報は見えない）。pwntools のローカル試験は `bash tools/sandbox.sh -C <work> ~/ctf/.venv/bin/python -I solve.py`、gdb は `SANDBOX_TTY=1`、.exe は `SANDBOX_WINE=1 ... wine ./x.exe`
+- リモートの問題サーバーへの接続（`REMOTE` 付きの solve.py など）は sandbox の外で行う（sandbox の中はネットワークがない）
+- ソースが配られた問題は写しを work/ でコンパイルして動かしてよい
+- 問題サーバーへの接続は **solve.py に書いて実行する**（接続先を hook が確認できる。`python -c` に直接書いた remote()/connect() も確認するが、変数経由の接続先は見えない）
 - 総当たり・hashcat・john はセッション1つだけで回す。始める前に所要時間を見積もって notes.md に書く
 
 ## 提出の流れ（人間）

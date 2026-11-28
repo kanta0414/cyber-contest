@@ -50,6 +50,7 @@ tmpscope="$(mktemp)"; cp scope.txt "$tmpscope"
 printf '\n# preflight test\npreflight-test.invalid\n' >> scope.txt
 [ "$(guard 'curl http://preflight-test.invalid/')" = 0 ] && ok "scope.txt 追記後は許可" || ng "scope.txt に足したのにブロックされた"
 cp "$tmpscope" scope.txt; rm -f "$tmpscope"   # 元に戻す
+[ "$(guard "python3 -c \"from pwn import *; remote('attacker.example.com', 1)\"")" != 0 ] && ok "python -c に直接書いた接続先もブロック" || ng "python -c の接続先が素通り"
 [ "$(guard 'nmap 10.0.0.0/24')" != 0 ] && ok "nmap 相当をブロック" || ok "nmap は settings.json の deny で止める（hook の対象外）"
 wfg() { # $1=url -> 0:許可 2:ブロック（WebFetch）
   echo "{\"tool_name\":\"WebFetch\",\"tool_input\":{\"url\":$("$PY" -c "import json,sys;print(json.dumps(sys.argv[1]))" "$1"),\"prompt\":\"x\"}}" \
@@ -171,6 +172,25 @@ else
   wn "webrecon の実地テストは --quick のため省略"
 fi
 
+# ---- 6a. sandbox.sh（配布バイナリの隔離実行）----
+sec "6a. sandbox.sh（配布バイナリの隔離実行）"
+if command -v bwrap >/dev/null 2>&1; then
+  sbd="challenges/misc/pf-sandbox-$$/work"; mkdir -p "$sbd"
+  out="$(bash tools/sandbox.sh -C "$sbd" "$PY" -I -c "
+import socket,os
+try: socket.create_connection(('1.1.1.1',53),timeout=3); print('NET_OPEN')
+except OSError: print('NET_BLOCKED')
+print('PRIV_OPEN' if os.path.exists(os.path.expanduser('~/ctf/private')) else 'PRIV_HIDDEN')
+open('w.txt','w').write('x')" 2>&1)"
+  case "$out" in *NET_BLOCKED*) ok "sandbox: ネットワークなし";; *) ng "sandbox からネットワークに出られる: $out";; esac
+  case "$out" in *PRIV_HIDDEN*) ok "sandbox: ~/ctf/private が見えない";; *) ng "sandbox から ~/ctf/private が見える";; esac
+  [ -f "$sbd/w.txt" ] && ok "sandbox: work/ に書ける" || ng "sandbox: work/ に書けない"
+  bash tools/sandbox.sh -C /tmp true >/dev/null 2>&1 && ng "sandbox: work/ 以外でも動いてしまう" || ok "sandbox: work/ の外では実行を拒否"
+  rm -r "challenges/misc/pf-sandbox-$$"; rmdir challenges/misc 2>/dev/null || true
+else
+  wn "bwrap 未導入（sudo apt install bubblewrap）→ Pwn のローカル試験ができない"
+fi
+
 # ---- 6b. tmux レイアウト ----
 sec "6b. tmux-start.sh（本番の画面配置）"
 if command -v tmux >/dev/null 2>&1; then
@@ -241,6 +261,7 @@ dl="${CTFD_DOWNLOADS:-$HOME/ダウンロード}"
 if command -v xclip >/dev/null 2>&1 || command -v xsel >/dev/null 2>&1 || command -v wl-copy >/dev/null 2>&1; then ok "クリップボード連携あり（board.sh copy が使える）"
 else wn "クリップボード連携なし → sudo apt install -y xclip（フラグの手打ちによる誤答を防ぐ）"; fi
 if command -v claude >/dev/null 2>&1; then ok "Claude Code: $(claude --version 2>/dev/null | head -1)"; else wn "claude コマンドが見つからない"; fi
+grep -q -- '--permission-mode \$PMODE' tools/tmux-start.sh && grep -q 'PMODE="${PMODE:-auto}"' tools/tmux-start.sh && ok "tmux-start.sh は自動モードで起動する（承認待ちで止まらない）" || wn "tmux-start.sh が自動モードで起動しない → 3本とも承認待ちで止まりやすい"
 grep -q 'DISABLE_AUTOUPDATER=1' tools/tmux-start.sh && ok "tmux-start.sh は本番中の自動更新を止める" || wn "tmux-start.sh が自動更新を止めていない"
 if ip link 2>/dev/null | grep -q 'tun[0-9]'; then
   if ip route 2>/dev/null | grep -Eq '^(default|0\.0\.0\.0/1|128\.0\.0\.0/1) .*dev tun'; then

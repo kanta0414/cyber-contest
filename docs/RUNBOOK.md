@@ -35,7 +35,7 @@
 2. cockpit 左で `bash tools/ctfd-console.sh`（スニペットがクリップボードに入る）
 3. CTFd のタブで `Ctrl+Shift+J`（Firefox は `Ctrl+Shift+K`）→ 初回は `allow pasting` と入力して Enter → `Ctrl+V` → Enter
 4. cockpit 左で `bash tools/ctfd-sync.sh`（zip を待って取り込み、scope.txt にも追記）
-5. `~/ctf/.venv/bin/python -I tools/recon.py --all -q`（LLM を使わない。候補が一覧で出る）
+5. `~/ctf/.venv/bin/python -I tools/recon.py --all -q`（LLM を使わない。4問ずつ並列で調べ、候補が一覧で出る）
 6. **速攻レーン**: 平文の `FLAG{...}` が1つだけ出た問題は、`bash tools/board.sh copy <問題>` → 提出 → `bash tools/board.sh submitted <問題> ok|ng`（1問1回）
 7. S1〜S3 に `開始` と送る
 
@@ -57,6 +57,8 @@
 | 17:30〜18:00 | **④ 締め**: 新しい問題には手を付けない。★提出待ちと flag.txt の2行目の候補を出し切る |
 
 ## 6. 判断ルール
+- **コスト 0 点のヒント**は減点がないので、取り込み直後（README.md の「ヒント」欄）に見つけたらすぐ開く
+- 問題文が特定ホストのポート調査を求めているときだけ、人間が cockpit で `nmap -Pn -p- --max-rate 300 <問題文のホスト>` を打つ（Claude には nmap を禁止している。ほかのホスト・範囲指定はしない）
 - 同じ問題で **2回 Incorrect** → その問題の提出を止め、別セッションに notes.md から見直しを回す
 - 速攻レーンの誤答が続いたら、5分ほど提出を止める（ロック回避）
 - 問題サーバーが落ちている・おかしい → 攻撃を続けず、お知らせを確認
@@ -66,10 +68,11 @@
 | 症状 | 対処 |
 |---|---|
 | 利用上限に達した | クレジットが有効なら、そのまま続く（通知が出ても止まっていない）。無効なら、リセット時刻まで人間が速攻レーンと OSINT を進める |
-| ある窓の Claude が落ちた | その窓で `DISABLE_AUTOUPDATER=1 claude --model sonnet` → `S<n> 続行` |
+| ある窓の Claude が落ちた | その窓で `DISABLE_AUTOUPDATER=1 claude --model sonnet --effort medium --permission-mode auto` → `S<n> 続行` |
 | 取り込みが失敗した | 数分おいて手順3の 2〜4 を再実行。だめなら問題文を README.md に貼り、添付を files/ に置く（`tools/new-chal.sh`） |
 | VPN が切れた | `~/ctf/vpn/status.sh` → 切れていれば `bash ~/ctf/vpn/connect.sh`（vpn セッションが残っていればその画面が開くので、Enter で閉じてからもう一度実行）。問題のホスト名が引けなければ `getent hosts <ホスト>`、だめなら IP を `/etc/hosts` に追記 |
 | VPN 接続中に Claude が応答しない | `ip route` で既定経路が tun 経由になっていないか確認（PLAN.md §4） |
+| 問題のホスト名が急に引けなくなった | NetworkManager が DHCP の更新で /etc/resolv.conf を書き直し、VPN の DNS の行が消えたことがある。`head -3 /etc/resolv.conf` で `### openvpn` の行が無ければ、vpn セッションで Ctrl+C → `bash ~/ctf/vpn/connect.sh` でつなぎ直す（DNS も入り直す） |
 | 問題のホスト名が引けない | `getent hosts <ホスト>`。IP が問題文にあれば IP で接続。scope.txt にも IP を追記 |
 | 動作が重い | Ghidra とブラウザのタブを閉じる。セッションを1つ止める |
 | scope_guard にブロックされた | 問題文の接続先なら人間が scope.txt に追記。問題文に無いホストなら追記しない |

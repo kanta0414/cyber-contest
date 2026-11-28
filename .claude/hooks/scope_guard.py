@@ -62,6 +62,9 @@ def main():
     inp = data.get("tool_input", {})
     text = inp.get("url", "") if tool == "WebFetch" else inp.get("command", "")
     extra = script_hosts(text, data.get("cwd")) if tool == "Bash" else set()
+    if tool == "Bash" and re.search(r"python|ipython", text):
+        # python -c / ヒアドキュメントに直接書いた remote('host', port) なども確認する
+        extra |= set(CODE_HOST.findall(text))
     if tool == "Bash" and not NET_CMDS.search(text) and not extra:
         return 0
     hosts = {h.lower().strip("[]") for m in HOST_RE.findall(text) for h in m if h} | {h.lower() for h in extra}

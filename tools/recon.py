@@ -348,12 +348,15 @@ def main():
     ap.add_argument("chals", nargs="*")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("-q", "--quiet", action="store_true", help="FLAG 候補だけ表示")
+    ap.add_argument("-j", "--jobs", type=int, default=4, help="同時に調べる問題数（既定 4。大きい pcap などで全体が待たされないように）")
     a = ap.parse_args()
     chals = sorted(glob.glob(os.path.join(ROOT, "challenges", "*", "*"))) if a.all else a.chals
-    for c in chals:
-        if not os.path.isdir(c):
-            continue
-        flags, text = recon(c)
+    chals = [c for c in chals if os.path.isdir(c)]
+    # 中身は外部コマンド待ちが大半なのでスレッドで並列にする。表示は問題順のまま
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
+        results = list(ex.map(recon, chals))
+    for c, (flags, text) in zip(chals, results):
         if a.quiet:
             print(f"{os.path.relpath(os.path.abspath(c), ROOT)}: " + (", ".join(s for _, s in flags) or "-"))
         else:

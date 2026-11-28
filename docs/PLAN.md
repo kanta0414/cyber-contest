@@ -214,7 +214,7 @@ S3:
 あなたは S3。board の名前は S3。担当は pwn・forensics。docs/PLAN.md と AGENTS.md に従う。Ghidra はこのセッションだけで使う。人間が「開始」と言ったら、担当を速攻で取れる順（recon の候補 → 10点 → 20点）に /solve で1問ずつ解く。1問終えたら3行報告してターンを終える。それまでは何も実行せず待機。
 ```
 - **続行**: ターンが終わった窓では、`/clear` → `S1 続行`（S2、S3 も同じ）。セッションは board と notes.md から状況を読み直す。
-- **Claude が落ちたとき**: その窓で `DISABLE_AUTOUPDATER=1 claude --model sonnet` → `S2 続行`（状態は board と notes.md にあるので、以前の会話は要らない）。
+- **Claude が落ちたとき**: その窓で `DISABLE_AUTOUPDATER=1 claude --model sonnet --effort medium --permission-mode auto` → `S2 続行`（状態は board と notes.md にあるので、以前の会話は要らない）。
 
 ---
 
