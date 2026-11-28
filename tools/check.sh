@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
-# 必要ツールの有無を一覧表示
-for c in python3 uv xxd gdb r2 binwalk foremost exiftool steghide zsteg tshark vol hashcat john tesseract zbarimg docker claude codex; do
-  if command -v "$c" >/dev/null 2>&1; then printf 'OK   %s\n' "$c"; else printf 'MISS %s\n' "$c"; fi
+# 必要ツールの有無を一覧表示（リポジトリ直下で実行: bash tools/check.sh）
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.local/bin:$PATH"
+miss=0
+for c in python3 uv xxd gdb r2 binwalk foremost exiftool steghide stegseek zsteg pngcheck tshark vol \
+         hashcat john tesseract zbarimg openvpn burpsuite ghidra jadx docker claude codex; do
+  if command -v "$c" >/dev/null 2>&1; then printf 'OK   %s\n' "$c"; else printf 'MISS %s\n' "$c"; miss=$((miss+1)); fi
 done
-python3 -c "import pwn, Crypto, gmpy2, z3" 2>/dev/null && echo "OK   python libs" || echo "MISS python libs (.venv を有効化したか確認)"
+py=python3; [ -x .venv/bin/python ] && py=.venv/bin/python
+if "$py" -c "import pwn, Crypto, gmpy2, sympy, z3" 2>/dev/null; then
+  echo "OK   python libs ($("$py" -V))"
+else
+  echo "MISS python libs ($py)"; miss=$((miss+1))
+fi
+echo "--- MISS: $miss"

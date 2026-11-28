@@ -19,7 +19,7 @@
 ┌────────────── 自分のPC ──────────────┐
 │  ブラウザ（スコアサーバー：人間のみ操作） │
 │                                       │
-│  Linux 作業環境（WSL2 / Ubuntu VM）     │
+│  Kali Linux（~/ctf に配置）            │
 │   ├─ cyber-contest/  ← このリポジトリ   │
 │   ├─ tmux: [claude] [codex] [shell]    │
 │   └─ Docker: ctf-toolbox コンテナ       │
@@ -33,9 +33,10 @@
 ## 2. ツール環境
 
 ### 2.1 ベース
-- Ubuntu 24.04（WSL2 推奨。Mac なら OrbStack/UTM の Ubuntu）
-- tmux, git, Docker, Python 3.12 + uv, Node.js 22
-- Claude Code（`npm i -g @anthropic-ai/claude-code`）、Codex CLI（`npm i -g @openai/codex`）
+- Kali Linux rolling（amd64）。ワークスペースは日本語を含まないパス（`~/ctf`）に置く
+- Kali の python3 は 3.14 のため、`.venv` は uv で 3.12 に固定（pyc 解析用に 3.8/3.10/3.11/3.13 も導入）
+- tmux, git, Docker, uv, Node.js（Kali の apt 版）
+- Claude Code（導入済みなら setup.sh は触らない）、Codex CLI（`npm i -g @openai/codex`）
 
 ### 2.2 ジャンル別ツール（`tools/setup.sh` で一括導入）
 
@@ -124,6 +125,6 @@ claude                                     # 起動
 
 ## 7. 残タスク（本番まで）
 1. 公式ルール原文を `docs/RULES.md` に記録し、AI利用可否・ヒント減点・誤答ペナルティ・フラグ形式を確定
-2. Linux 環境で `tools/setup.sh` → `tools/check.sh`
+2. Kali で `bash tools/setup.sh`（sudo を使うので人間が実行）→ `bash tools/check.sh` で MISS 0 を確認
 3. 過去問で通し練習1回、設定を微調整
 4. GitHub に private リポジトリを作って push（コンテナが消えても残るように）
