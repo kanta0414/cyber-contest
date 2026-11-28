@@ -1,11 +1,12 @@
-# ~/.codex/config.toml に追記して `codex -p ctf` / `codex exec -p ctf "..."` で使う
-# キー名は Codex のバージョンで変わることがあるので `codex --help` と公式ドキュメントで要確認
-
-[profiles.ctf]
+# Codex CLI 0.172 以降: `-p ctf` は ~/.codex/ctf.config.toml を基本設定に重ねて読む（[profiles.ctf] 形式ではない）。
+# この内容を ~/.codex/ctf.config.toml に置く（11/28 設置済み）。
+# 使い方: cd ~/デスクトップ/cyber-contest && codex exec -p ctf "challenges/<genre>/<name> を AGENTS.md の手順で解け"
 model_reasoning_effort = "high"
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 
 [sandbox_workspace_write]
-# 問題サーバーへの接続が必要な問題のときだけ true にする
+# 既定は外部通信なし。Codex には scope_guard が効かないので、問題サーバーに繋ぐ問題だけ
+#   codex exec -p ctf -c sandbox_workspace_write.network_access=true "..."
 network_access = false
+writable_roots = ["/home/kanta/ctf"]

@@ -27,7 +27,7 @@
 ```
 
 - **ローカル実行が前提**。クラウドのサンドボックスは外部ホストへの通信が制限され、問題サーバーに届かないことがある。
-- スコアサーバー（ログイン・提出）は**人間がブラウザで操作**。AIには触らせない（誤答・規約違反・攻撃と誤認されるリスク回避）。
+- スコアサーバーのログイン・提出は**人間がブラウザで操作**。問題文と配布ファイルの取り込みだけは、人間がログインした内蔵ブラウザで Claude が GET のみで行う（AGENTS.md「解答用ページ（CTFd）の読み取り」）。
 - 問題ファイルは `challenges/<genre>/<name>/files/` に置き、AIはそこだけで作業する。
 
 ## 2. ツール環境
@@ -129,8 +129,14 @@ claude                                     # 起動
 - 練習5問を Kali 上で再生成して解き、5/5 一致（pyc 問題は 3.12 で生成・解析）
 - 残り MISS（sudo が必要）: gdb, foremost, steghide, stegseek, zsteg, pngcheck, tesseract, zbarimg, ghidra, jadx, docker, codex(node)
 
+## 7.1 公式例題8問での通し練習（11/28 18:22〜）
+- 6問（Web・Network・Crypto・Programming・Pwn・Forensics）は約5分で正解と一致
+- Misc（画像3枚の LSB にフラグ分割）: 統計だけ見て見落とし → `tools/lsb.py` を追加し、再試行で一致
+- OSINT（便名特定）: 画像から羽田 T3 → チャンギまでは Claude が特定。便名は公開フライトDBの検索が必要（WebSearch/ブラウザ）
+- 学び: forensics / rev エージェントと AGENTS.md の OSINT 節に追記済み
+- CTFd 取り込み（`tools/ctfd-export.js` → `tools/import-ctfd.py`）をローカルの模擬 CTFd で確認。.exe はブラウザに止められるので保存名に `.ctfdl` を付ける
+
 ## 8. 残タスク（本番まで）
-1. 参加要領PDFを読み、AI利用可否・ヒント・誤答ペナルティ・サーバーのアドレスを `docs/RULES.md` に追記
-2. VPN 設定ファイルを取得し（URL は 11/30 0:00 まで有効）、`sudo openvpn` で接続テスト
-3. `bash tools/setup.sh`（sudo）→ `bash tools/check.sh` で MISS を確認
-4. 当日: 問題サーバーのホストを `scope.txt` に追記
+1. ~~参加要領PDF~~ / ~~VPN 接続テスト~~ / ~~setup.sh（MISS 0）~~ 完了
+2. Codex を使うなら `codex login`（設定は ~/.codex/ctf.config.toml に設置済み）
+3. 当日: VPN → CTFd ログイン（人間）→ Claude が取り込み（ctfd-export.js / import-ctfd.py --add-scope）→ /triage

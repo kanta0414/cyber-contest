@@ -13,3 +13,9 @@ description: フォレンジック・ステガノ（pcap, メモリダンプ, �
 4. 報告は「フラグ / 根拠 / 確信度」の3行。でっち上げない。
 
 最初の一手: `file`, `exiftool`, `binwalk`, `xxd | tail`（末尾連結の確認）, `strings -n 6 | grep -i flag`。
+
+公式例題（11/28 通し練習）から:
+- 拡張子詐称: `.jpg` が実は ZIP（`file` で確認）。中に隠し属性（H）のファイル → `7z l` で属性まで見る
+- 画像 LSB: 全体の LSB 平均が 0 でも先頭に短いメッセージだけ入っていることがある。**最初に `~/ctf/.venv/bin/python -I tools/lsb.py <画像>...`**（巨大 PNG でも数秒）。複数画像に分割されたフラグは連結する
+- 巨大 PNG に zsteg を全探索で掛けると遅く出力も崩れる。lsb.py を先に
+- pcap: DNS クエリ名に16進でフラグ（`tshark -Y 'dns.flags.response==0' -T fields -e dns.qry.name | sort | uniq -c`）
