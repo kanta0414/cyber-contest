@@ -31,6 +31,7 @@ Pro は上限が最も小さく、Opus を高 effort で 3〜4 本並べると�
 ## 3. タイムライン
 | 時刻 | 人間 | Claude |
 |---|---|---|
+| 〜09:00 | `git pull` → **`bash tools/preflight.sh`** を実行し FAIL 0 を確認（WARN は VPN 未接続・任意ツールなら可） | 待機 |
 | 〜09:30 | PC 起動、スリープと画面ロックを無効化、VPN 接続（`~/ctf/vpn/status.sh`）、tmux 4窓、各窓で `claude`、モデルを Sonnet に | 待機 |
 | 10:00 | CTFd にログイン（内蔵ブラウザ）。混雑したら数分待つ | S1: `ctfd-export.js` → `bash tools/ctfd-sync.sh`（scope.txt も追記） |
 | 10:05 | **Welcome! を提出**（ヒントを開けるだけの得点を先に確保） | S1: `/triage` → docs/TRIAGE.md |
@@ -42,7 +43,7 @@ Pro は上限が最も小さく、Opus を高 effort で 3〜4 本並べると�
 
 ## 4. 人間の仕事（Claude にはさせない）
 - CTFd へのログイン、フラグの提出、ヒントの解除
-- 権限確認の承認（curl/wget/nc は確認あり。**scope.txt の接続先なら承認してよい**）
+- 権限確認の承認: **curl は自動許可**（接続先は scope_guard が scope.txt に限定）。**wget/nc/ncat/socat/ffuf・総当たり系（hashcat/john/gobuster）・git push は確認あり** → scope.txt の接続先なら承認してよい。それ以外は内容を見てから
 - OSINT の逆画像検索・ボット対策のあるサイトでの検索
 - 「問題文の解釈が2通りある」ときの最終判断
 

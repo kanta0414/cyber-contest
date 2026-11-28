@@ -5,13 +5,16 @@
       "Bash(python3:*)", "Bash(~/ctf/.venv/bin/python:*)", "Bash(/home/kanta/ctf/.venv/bin/python:*)",
       "Bash(tools/board.sh:*)", "Bash(bash tools/board.sh:*)","Bash(uv:*)", "Bash(file:*)", "Bash(strings:*)", "Bash(xxd:*)",
       "Bash(binwalk:*)", "Bash(exiftool:*)", "Bash(foremost:*)", "Bash(zsteg:*)", "Bash(steghide:*)",
-      "Bash(tshark:*)", "Bash(vol:*)", "Bash(r2:*)", "Bash(objdump:*)", "Bash(checksec:*)",
-      "Bash(base64:*)", "Bash(openssl:*)", "Bash(jq:*)", "Bash(unzip:*)", "Bash(7z:*)", "Bash(tar:*)",
-      "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(find:*)",
-      "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)"
+      "Bash(tshark:*)", "Bash(vol:*)", "Bash(r2:*)", "Bash(objdump:*)", "Bash(checksec:*)", "Bash(nm:*)", "Bash(readelf:*)",
+      "Bash(pngcheck:*)", "Bash(zbarimg:*)", "Bash(sqlite3:*)", "Bash(pdftotext:*)", "Bash(pdfinfo:*)",
+      "Bash(pycdc:*)", "Bash(pyinstxtractor-ng:*)", "Bash(ilspycmd:*)", "Bash(ltrace:*)", "Bash(strace:*)",
+      "Bash(base64:*)", "Bash(base32:*)", "Bash(openssl:*)", "Bash(jq:*)", "Bash(unzip:*)", "Bash(7z:*)", "Bash(tar:*)", "Bash(gzip:*)",
+      "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(find:*)", "Bash(sort:*)", "Bash(uniq:*)", "Bash(wc:*)", "Bash(sed:*)", "Bash(awk:*)", "Bash(cut:*)", "Bash(tr:*)", "Bash(xxd:*)",
+      "Bash(curl:*)",
+      "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git add:*)", "Bash(git commit:*)", "Bash(git fetch:*)", "Bash(git pull:*)"
     ],
     "ask": [
-      "Bash(curl:*)", "Bash(wget:*)", "Bash(nc:*)", "Bash(ffuf:*)", "Bash(hashcat:*)", "Bash(john:*)",
+      "Bash(wget:*)", "Bash(nc:*)", "Bash(ncat:*)", "Bash(socat:*)", "Bash(ffuf:*)", "Bash(hashcat:*)", "Bash(john:*)", "Bash(gobuster:*)",
       "WebFetch", "Bash(git push:*)"
     ],
     "deny": [
