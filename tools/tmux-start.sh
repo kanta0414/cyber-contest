@@ -14,7 +14,7 @@ if tmux has-session -t "$S" 2>/dev/null; then echo "tmux セッション $S は�
 tmux new-session -d -s "$S" -n cockpit -c "$ROOT" -x 220 -y 50
 tmux set-option -t "$S" bell-action any >/dev/null
 tmux set-option -t "$S" visual-bell off >/dev/null
-tmux send-keys -t "$S:cockpit" "echo 'VPN: sudo openvpn --config ~/ctf/vpn/modccu25.ovpn   提出記録: bash tools/board.sh submitted <問題> ok|ng'" C-m
+tmux send-keys -t "$S:cockpit" "echo 'VPN: sudo openvpn --config ~/ctf/vpn/modccu25.ovpn | 取り込み: bash tools/ctfd-console.sh → ブラウザのコンソールに貼る → bash tools/ctfd-sync.sh | 提出: bash tools/board.sh copy <問題> → 提出 → bash tools/board.sh submitted <問題> ok|ng'" C-m
 tmux split-window -h -t "$S:cockpit" -c "$ROOT" \
   "while :; do clear; bash tools/board.sh show; bash tools/board.sh todo | head -20; sleep 15; done"
 tmux select-pane -t "$S:cockpit.0"
@@ -24,7 +24,8 @@ for i in $(seq 1 "$N"); do
   tmux new-window -t "$S" -n "$w" -c "$ROOT"
   tmux set-window-option -t "$S:$w" monitor-bell on >/dev/null
   if [ -z "${NOCLAUDE:-}" ]; then
-    tmux send-keys -t "$S:$w" "claude --model $MODEL" C-m
+    # 本番中に Claude Code が自動更新されて挙動が変わらないようにする（このセッションの環境変数だけ）
+    tmux send-keys -t "$S:$w" "DISABLE_AUTOUPDATER=1 claude --model $MODEL" C-m
   fi
 done
 tmux select-window -t "$S:cockpit"

@@ -8,6 +8,7 @@
 #   tools/board.sh submitted <genre/name> [ok|ng]     人間が提出した結果を記録（ng なら stuck に戻す）
 #   tools/board.sh ask     <genre/name> <session名> "<依頼>"  人間への依頼（OSINT 検索・解釈の確認など）。担当は保持
 #   tools/board.sh todo                              未着手と stuck を配点の高い順に（担当が尽きたらここから claim）
+#   tools/board.sh copy    <genre/name>              提出用にフラグをクリップボードへ（flag.txt、無ければ recon の候補＝未検証）
 #   tools/board.sh show                              ボードとフラグ一覧を表示（hook が毎ターン呼ぶ）
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -76,6 +77,22 @@ todo() { # 未着手（board に無い）と stuck を配点の高い順に
   done | sort -t$'\t' -k1,1nr -k2,2 | awk -F'\t' 'BEGIN{n=0} {n++; printf "  %3s点  %-32s %s %s\n",$1,$2,$3,$4} END{if(!n) print "  (なし)"}'
 }
 
+copy_flag() { # 手打ちによる誤答を防ぐ。flag.txt の1行目、無ければ work/recon.txt の最初の候補
+  local c="$1" f="$root/challenges/$1/flag.txt" r="$root/challenges/$1/work/recon.txt" v="" src=""
+  if [ -s "$f" ]; then
+    v="$(head -n1 "$f")"; src="flag.txt"
+  elif [ -s "$r" ]; then
+    v="$(awk '/^## FLAG 候補/{on=1; next} on && /^#/{exit} on && /^- /{ if ($0 ~ /^- なし/) exit; sub(/^- /, ""); sub(/   ←.*$/, ""); print; exit }' "$r")"
+    src="recon の候補（未検証）"
+  fi
+  [ -n "$v" ] || { echo "NG: $c に flag.txt も recon の候補もありません" >&2; exit 1; }
+  if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then printf '%s' "$v" | wl-copy; echo "コピーしました"
+  elif [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then printf '%s' "$v" | xclip -selection clipboard; echo "コピーしました"
+  elif [ -n "${DISPLAY:-}" ] && command -v xsel >/dev/null 2>&1; then printf '%s' "$v" | xsel --clipboard --input; echo "コピーしました"
+  else echo "（クリップボードが使えないので、下の行を選択してコピー）"; fi
+  echo "$c [$src]: $v"
+}
+
 case "${1:-show}" in
   claim|stuck|release) [ $# -ge 3 ] || { echo "usage: $0 $1 <genre/name> <session> [memo]"; exit 1; }; update "$2" "$1" "$3" "${4:-}";;
   done) [ $# -ge 3 ] || { echo "usage: $0 done <genre/name> <session>"; exit 1; }
@@ -86,6 +103,7 @@ case "${1:-show}" in
         else update "$2" submitted human "${3:-ok}"; fi;;
   ask) [ $# -ge 4 ] || { echo "usage: $0 ask <genre/name> <session> \"<依頼>\""; exit 1; }; update "$2" ask "$3" "$4";;
   todo) echo "== 未着手・stuck（配点の高い順。上から claim）=="; todo;;
+  copy) [ $# -ge 2 ] || { echo "usage: $0 copy <genre/name>"; exit 1; }; copy_flag "$2";;
   show) show;;
   *) echo "unknown: $1"; exit 1;;
 esac

@@ -89,6 +89,30 @@ else
   [ ! -d "challenges/$A" ] && ok "テスト用の問題と行を掃除" || wn "テスト用フォルダが残った（challenges/misc/pf-selftest-*）"
 fi
 
+# ---- 4b. 提出用コピーと CTFd 取り込みスニペット ----
+sec "4b. 提出用コピー・CTFd 取り込み（人間の手順）"
+if [ -s board.tsv ]; then
+  wn "board.tsv に既存データあり → 試験用の問題は作らない（省略）"
+else
+  C1=misc/pf-copy-a; C2=misc/pf-copy-b
+  mkdir -p "challenges/$C1" "challenges/$C2/work"
+  printf -- '- CTFd id: 9901\n- 配点: 10\n' > "challenges/$C1/README.md"; echo "FLAG{pf_copy_flag}" > "challenges/$C1/flag.txt"
+  printf '# recon\n## FLAG 候補（必ず再現・形式確認してから提出）\n- FLAG{pf_copy_recon}   ← files/x\n' > "challenges/$C2/work/recon.txt"
+  case "$(bash tools/board.sh copy "$C1" 2>&1)" in *"FLAG{pf_copy_flag}"*) ok "copy: flag.txt を取り出す";; *) ng "copy が flag.txt を取り出せない";; esac
+  case "$(bash tools/board.sh copy "$C2" 2>&1)" in *"未検証"*"FLAG{pf_copy_recon}"*) ok "copy: flag.txt が無ければ recon の候補（未検証と表示）";; *) ng "copy が recon の候補を取り出せない";; esac
+  cs_out="$(bash tools/ctfd-console.sh 2>&1)"
+  if grep -q '9901' notes/ctfd/console-snippet.js 2>/dev/null && grep -q '^await (async' notes/ctfd/console-snippet.js; then ok "取り込みスニペットを生成（取り込み済み id を除外）"; else ng "取り込みスニペットの生成に失敗: $cs_out"; fi
+  if command -v node >/dev/null 2>&1; then
+    tj="$(mktemp --suffix=.js)"; { echo "(async()=>{"; cat notes/ctfd/console-snippet.js; echo "})"; } > "$tj"
+    node --check "$tj" >/dev/null 2>&1 && ok "スニペットの JavaScript 構文 OK" || ng "スニペットの JavaScript 構文エラー"
+    rm -f "$tj"
+  else
+    wn "node が無いのでスニペットの構文確認を省略"
+  fi
+  rm -f "challenges/$C1/README.md" "challenges/$C1/flag.txt" "challenges/$C2/work/recon.txt" notes/ctfd/console-snippet.js
+  rmdir "challenges/$C2/work" "challenges/$C1" "challenges/$C2" 2>/dev/null; rmdir challenges/misc 2>/dev/null
+fi
+
 # ---- 5. recon.py 回帰（配布ファイルのフラグ検出）----
 sec "5. recon.py 回帰"
 t="$(mktemp -d)"; mkdir -p "$t/challenges/misc/pf/files"
@@ -166,7 +190,33 @@ ov="$(ls "$HOME"/ctf/vpn/*.ovpn 2>/dev/null | head -1)"
 [ -n "$ov" ] && ok "VPN 設定ファイル: $ov" || wn "~/ctf/vpn/*.ovpn が見つからない（運営メールから配置）"
 if ip addr 2>/dev/null | grep -q "tun0\|tun1"; then ok "tun インターフェースあり（VPN 接続中の可能性）"; else wn "tun インターフェース無し（本番前に VPN 接続する）"; fi
 mem="$(free -m 2>/dev/null | awk '/^Mem:/{print $7}')"; [ -n "$mem" ] && { [ "$mem" -ge 1500 ] && ok "利用可能メモリ ${mem}MB" || wn "利用可能メモリ ${mem}MB（少ない。アプリを閉じる）"; }
-dav="$(df -Pm "$ROOT" 2>/dev/null | awk 'NR==2{print $4}')"; [ -n "$dav" ] && { [ "$dav" -ge 2000 ] && ok "空きディスク ${dav}MB" || wn "空きディスク ${dav}MB（少ない）"; }
+dav="$(df -Pm "$ROOT" 2>/dev/null | awk 'NR==2{print $4}')"; [ -n "$dav" ] && { [ "$dav" -ge 15000 ] && ok "空きディスク ${dav}MB" || wn "空きディスク ${dav}MB（メモリダンプ等の配布に備えて 15GB 以上を推奨）"; }
+
+# ---- 9. Linux マシンの本番適性（読み取りだけ。設定は変えない）----
+sec "9. Linux マシンの本番適性"
+np="$(nproc 2>/dev/null || echo 1)"
+[ "$np" -ge 4 ] && ok "CPU ${np} コア" || wn "CPU ${np} コア（Claude 3本＋解析には 4 以上を推奨。Hyper-V で VM 停止中に Set-VMProcessor）"
+mt="$(awk '/^MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null)"
+[ -n "$mt" ] && { [ "$mt" -ge 9000 ] && ok "メモリ合計 ${mt}MB" || wn "メモリ合計 ${mt}MB（ブラウザ＋Claude 3本＋Ghidra でぎりぎり。ホストに余裕があれば VM を 10GB 以上に）"; }
+sw="$(awk 'NR>1{s+=$3} END{print int(s/1024)}' /proc/swaps 2>/dev/null)"
+[ "${sw:-0}" -ge 2000 ] && ok "swap ${sw}MB" || wn "swap ${sw:-0}MB（メモリ不足で Claude や Ghidra が強制終了される恐れ → 4GB の swapfile を推奨）"
+if command -v systemctl >/dev/null 2>&1 && [ "$(systemctl is-enabled sleep.target 2>/dev/null)" = masked ]; then ok "スリープ無効（sleep.target が masked）"
+else wn "スリープが有効かもしれない → sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target"; fi
+case "${LC_ALL:-}${LC_CTYPE:-}${LANG:-}" in *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*) ok "ロケールは UTF-8（日本語を含むパスでも安全）";; *) wn "ロケールが UTF-8 でない（作業場所に日本語を含むパスがあるため、Java 系ツールが失敗する恐れ）";; esac
+dl="${CTFD_DOWNLOADS:-$HOME/ダウンロード}"
+[ -d "$dl" ] && ok "取り込み zip の保存先 $dl がある" || wn "保存先 $dl が無い（英語環境なら export CTFD_DOWNLOADS=\$HOME/Downloads）"
+if command -v xclip >/dev/null 2>&1 || command -v xsel >/dev/null 2>&1 || command -v wl-copy >/dev/null 2>&1; then ok "クリップボード連携あり（board.sh copy が使える）"
+else wn "クリップボード連携なし → sudo apt install -y xclip（フラグの手打ちによる誤答を防ぐ）"; fi
+if command -v claude >/dev/null 2>&1; then ok "Claude Code: $(claude --version 2>/dev/null | head -1)"; else wn "claude コマンドが見つからない"; fi
+grep -q 'DISABLE_AUTOUPDATER=1' tools/tmux-start.sh && ok "tmux-start.sh は本番中の自動更新を止める" || wn "tmux-start.sh が自動更新を止めていない"
+if ip link 2>/dev/null | grep -q 'tun[0-9]'; then
+  if ip route 2>/dev/null | grep -Eq '^(default|0\.0\.0\.0/1|128\.0\.0\.0/1) .*dev tun'; then
+    wn "VPN がすべての通信の経路になっている → Claude の通信も VPN 経由。VPN 接続中に Claude が応答するか必ず確認"
+  else ok "VPN は問題サーバー向けだけ（既定経路は VPN 以外）"; fi
+else wn "VPN 未接続のため経路は未確認（接続後にもう一度 preflight）"; fi
+if [ "$(systemd-detect-virt 2>/dev/null)" = microsoft ]; then
+  printf '  INFO Hyper-V 上の VM。ホスト側（手動）: Windows Update の一時停止・ホストのスリープ無効・本番前のチェックポイント（docs/PLAN.md §4）\n'
+fi
 
 # ---- 結果 ----
 sec "結果"
