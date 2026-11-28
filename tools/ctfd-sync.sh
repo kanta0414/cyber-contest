@@ -26,13 +26,19 @@ deadline=$((SECONDS + 180))
 bundle=""
 while [ $SECONDS -lt $deadline ]; do
   bundle="$(pick)"
-  if [ -n "$bundle" ] && ! ls "$dl"/*.crdownload "$dl"/*.part >/dev/null 2>&1 \
-     && python3 -I -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).testzip()' "$bundle" 2>/dev/null; then
+  # ブラウザは一時名で書いてから改名するので、名前が見えて zip として読めれば完了とみなす
+  # （ほかのダウンロードの一時ファイルは見ない。止まった一時ファイルに巻き込まれないため）
+  if [ -n "$bundle" ] && python3 -I -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).testzip()' "$bundle" 2>/dev/null; then
     break
   fi
   bundle=""; sleep 2
 done
-[ -n "$bundle" ] || { echo "NG: 180秒待っても ctfd-bundle-*.zip が $dl に保存されませんでした（ブラウザの保存ダイアログを確認）" >&2; exit 1; }
+if [ -z "$bundle" ]; then
+  echo "NG: 180秒待っても ctfd-bundle-*.zip が $dl に保存されませんでした（ブラウザの保存ダイアログを確認）" >&2
+  stalled="$(find "$dl" -maxdepth 1 \( -name '.org.chromium.Chromium.*' -o -name '.com.google.Chrome.*' -o -name '*.crdownload' \) -newermt '-10 minutes' 2>/dev/null)"
+  [ -z "$stalled" ] || printf '途中で止まったダウンロードの一時ファイル:\n%s\n→ ブラウザ画面を前面に出してから ctfd-export.js をやり直す\n' "$stalled" >&2
+  exit 1
+fi
 
 work="$(mktemp -d "$dl/.ctfd-import.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
