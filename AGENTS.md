@@ -36,6 +36,7 @@ challenges/<genre>/<name>/
 - **禁止**: フラグの送信（`/api/v1/challenges/attempt`）、ヒントの解除（`/api/v1/unlocks`）、アカウント・チーム設定の変更、ほかの参加者の情報の閲覧、短時間の大量アクセス
 - ログインとフラグ提出は人間だけが行う。CTFd のホストは scope.txt に書かない
 - 手順: `bash tools/ctfd-sync.sh --ids` → その配列を `window.__CTFD_SKIP` に入れて `tools/ctfd-export.js` を実行（先頭に await）→ `bash tools/ctfd-sync.sh`。全ファイルが1つの zip で落ちるので、内蔵ブラウザの保存ダイアログは1回だけ。新しい問題が追加されたら同じ手順で差分だけ取る
+- ダウンロードの前に内蔵ブラウザのペインを表示しておく（`mcp__ccd_view__show_pane` で preview）。ペインが隠れていると保存が止まったり保存ダイアログが出たりする（11/28 確認）
 
 ## ダウンロードの事前承認（11/28 人間が許可）
 - 次のダウンロードは確認なしで行ってよい: CTFd の配布ファイル（上の手順）、scope.txt にある問題サーバーからの取得、公式例題・過去問ページの配布ファイル
