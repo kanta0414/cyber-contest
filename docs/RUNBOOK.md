@@ -16,30 +16,35 @@ Pro は上限が最も小さく、Opus を高 effort で 3〜4 本並べると�
 - 残量は `/usage` で 1 時間ごとに確認。残り少なければ並列数を 3→2→1 と減らし、30点の未着手問題を優先する
 - 大きなファイルを丸ごと Read しない（`head`、`grep`、`tshark -T fields` で絞る）
 
-## 2. セッション構成（Kali、tmux のウィンドウ 4つ）
-| 窓 | 役割 | 担当ジャンル（triage が最終決定） |
+## 2. セッション構成（`bash tools/tmux-start.sh` で作る。担当の理由は PLAN.md §3.1）
+| 窓 | 役割 | 担当ジャンル |
 |---|---|---|
-| 0 | VPN（`sudo openvpn --config ~/ctf/vpn/modccu25.ovpn`）とシェル | — |
-| 1 | S1: 司令塔＋ソルバー。取り込み・/triage・提出の記録 | web（4）＋ network（4） |
-| 2 | S2: ソルバー | crypto（3）＋ programming（4）＋ misc（2） |
-| 3 | S3: ソルバー | forensics（4）＋ pwn（4、Windows exe の静的解析 → rev エージェントの知識）＋ osint（2） |
+| cockpit（0） | 左: シェル（VPN を `sudo openvpn --config ~/ctf/vpn/modccu25.ovpn` で起動、提出結果の記録）／右: ボードの自動表示（★提出待ち・☎依頼・未着手） | 人間 |
+| S1（1） | 取り込み・/triage（最初の10分）＋ソルバー | web（4）＋ crypto（3）＋ misc（2） |
+| S2（2） | ソルバー | network（4）＋ programming（4）＋ osint（2） |
+| S3（3） | ソルバー。Ghidra はここだけ | pwn（4、Windows exe の静的解析）＋ forensics（4） |
+| （S4） | 上位プランのとき `N=4` で起動 | crypto・misc を S1 から引き取る |
 
-- セッション名は ListAgents に出る名前を使う。担当は `tools/board.sh claim` で宣言（triage の割り当ては目安）
-- Ghidra は同時に1本だけ（ロック済み）。ほかのアプリはブラウザ以外すべて閉じる
-- 自分の担当が尽きたら、board の stuck／未着手を claim して手伝う
+- board の名前は S1〜S4。担当は `tools/board.sh claim` で宣言し、担当が尽きたら `tools/board.sh todo` の上から claim
+- 人間に頼むことは `tools/board.sh ask <問題> <名前> "<依頼>"`（コックピットに ☎ で出る）
+- 承認待ちのベルが鳴った窓はステータス行に `!` が付く（Claude Code の `/config` で通知を terminal bell に）
+- ほかのアプリはブラウザ以外すべて閉じる
 
 ## 3. タイムライン
 | 時刻 | 人間 | Claude |
 |---|---|---|
-| 〜09:00 | `git pull` → **`bash tools/preflight.sh`** を実行し FAIL 0 を確認（WARN は VPN 未接続・任意ツールなら可） | 待機 |
-| 〜09:30 | PC 起動、スリープと画面ロックを無効化、VPN 接続（`~/ctf/vpn/status.sh`）、tmux 4窓、各窓で `claude`、モデルを Sonnet に | 待機 |
+| 〜08:00 | コードフリーズ（以後ツールは変更しない） | 使わない（05:00〜09:00 は利用枠を空ける） |
+| 08:30 | スリープと画面ロックを無効化 → VPN 接続（`~/ctf/vpn/status.sh`）→ `git pull` → **`bash tools/preflight.sh`** で FAIL 0 → **`bash tools/tmux-start.sh`** | 起動のみ |
+| 09:00 | PLAN.md §3.5 の最初の指示を S1〜S3 に貼る（これが利用枠1の開始点）。`/usage` でリセット時刻を確認 | docs を読んで待機 |
 | 10:00 | CTFd にログイン（内蔵ブラウザ）。混雑したら数分待つ | S1: `ctfd-export.js` → `bash tools/ctfd-sync.sh`（scope.txt も追記） |
-| 10:05 | **Welcome! を提出**（ヒントを開けるだけの得点を先に確保） | S1: `/triage` → docs/TRIAGE.md |
-| 10:10〜 | S2・S3 に担当ジャンルを指示。★提出待ちを順に提出し、結果を「web/a 正解」と伝える | 各自: `/solve challenges/<genre>/<name>`（recon の候補がある問題から） |
-| 毎時 00分 | CTFd の「お知らせ」と新規問題を確認。`/usage` で残量確認 | S1: 新しい問題があれば差分を取り込む（`ctfd-sync.sh --ids`） |
-| 15:00 | ヒント解禁の判断（あと一歩の高配点問題だけ） | S1: 「どの問題の何番目のヒントを何点で」を提案 |
-| 17:00 | 得点表の更新が止まる（自分の得点は CTFd の自分のページで確認） | 残りの stuck を Opus で再挑戦 |
-| 17:45 | ★提出待ちを出し切る。17:55 以降は新規提出だけに集中 | 新しい作業は始めない |
+| 10:05 | **Welcome! を提出**（ヒントを開けるだけの得点を先に確保） | S1: `/triage` → docs/TRIAGE.md。S2・S3 は取り込み完了を見て開始 |
+| 10:05〜11:30 | **① スイープ**。コックピットを5分ごとに1周（PLAN.md §2） | recon 候補 → 10点 → 20点。1問10分で区切る |
+| 11:30 | チェック: 解いた数 14問以上か（PLAN.md §3.4） | — |
+| 11:30〜14:00 | **② グラインド**。13:00 に `/usage` → 70% 超なら並列を2本に | 担当 → todo の上から。1問15分で区切る |
+| 14:00〜17:30 | **③ 総攻撃**（利用枠2）。15:00 からヒント判断 | 30点・stuck に Opus。別セッションが notes.md から再開 |
+| 毎時 00分 | CTFd の「お知らせ」と新規問題、`/usage` | S1: 新しい問題があれば差分を取り込む（`ctfd-sync.sh --ids`） |
+| 17:00 | 得点表の更新が止まる（提出は続ける） | 継続 |
+| 17:30〜18:00 | **④ 締め**。★提出待ちを出し切る | 新しい作業は始めない |
 
 ## 4. 人間の仕事（Claude にはさせない）
 - CTFd へのログイン、フラグの提出、ヒントの解除
@@ -51,6 +56,7 @@ Pro は上限が最も小さく、Opus を高 effort で 3〜4 本並べると�
 - **10分進展なし → stuck にして次の問題へ**。stuck は全問一巡したあとで、別セッション（必要なら Opus）が引き取る
 - フラグ候補が2つあるときは flag.txt の2行目に書く。人間は1つずつ間をあけて提出する（連打しない）
 - 提出して Incorrect → `board.sh submitted <問題> ng`。担当は notes.md を見直し、大文字小文字・桁数・数え方から疑う
+- **同じ問題で2回 Incorrect → その問題の提出を止め、別セッションに notes.md から見直しを回す**（5分ロックを避ける）
 - 問題サーバーが落ちている・挙動がおかしい → 攻撃を続けず、お知らせを確認して人間に報告
 - 問題内容を外部に出さない（git push は private リポジトリだけ。SNS・公開ペーストサイトは禁止）
 

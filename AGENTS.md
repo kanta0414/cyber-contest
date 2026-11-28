@@ -62,7 +62,9 @@ challenges/<genre>/<name>/
 - 10分進展がなければ `tools/board.sh stuck <genre/name> <名前> "<試したことの要約>"` を実行してから止まる。stuck の問題はほかのセッションが claim し直してよい（その前に notes.md を読む）。
 - フラグが確定したら `flag.txt` に書き、`tools/board.sh done <genre/name> <名前>` を実行する。フラグの一覧は flag.txt から自動で集計するので、別の一覧ファイルは作らない。
 - done / stuck のときは、ListAgents に出るほかのCTFセッション全員に SendMessage で1行通知する（例: `DONE crypto/rsa1 flag.txt作成済` / `STUCK web/login: SQLi不可, JWT未検証`）。
-- セッション名は ListAgents に出る自分の名前を使う。
+- board の名前は、人間が最初の指示で決めた S1〜S4 を使う（指示がなければ ListAgents に出る自分の名前）。SendMessage の宛先は ListAgents の名前。
+- 人間に頼むこと（OSINT の逆画像検索、解釈の確認、ボット対策サイトでの検索など）は `tools/board.sh ask <genre/name> <名前> "<依頼>"` で出す。人間はコックピットで見て対応し、結果を伝えてくる。返事が来たら `claim` し直して続ける。待つ間は別の問題を進める。
+- 自分の担当が尽きたら `tools/board.sh todo` の上（配点の高い順）から claim する。時間帯ごとのやり方（1問の区切り、モデル）は docs/PLAN.md §3.2 に従う。
 
 ## ツールの場所
 - Python は `~/ctf/.venv/bin/python` だけを使う（11/28 にユーザーが決定）。リポジトリ直下の `.venv` は作らない（`tools/setup.sh` の venv 作成部分は実行しない）。入っているもの: pwntools, pycryptodome, gmpy2, z3, sympy, angr, scapy, owiener, libnum, volatility3, ROPgadget, checksec）

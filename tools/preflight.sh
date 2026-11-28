@@ -58,19 +58,35 @@ if [ -s board.tsv ]; then
   wn "board.tsv に既存データあり → 破壊しないため claim/done テストは省略（show のみ確認）"
   bash tools/board.sh show >/dev/null 2>&1 && ok "board.sh show 実行可" || ng "board.sh show が失敗"
 else
-  s=PF$$
-  bash tools/board.sh claim misc/pf-selftest "$s"  >/dev/null 2>&1 && ok "claim" || ng "claim が失敗"
-  o2=$(bash tools/board.sh claim misc/pf-selftest OTHER 2>&1 || true)
+  s=PF$$; A=misc/pf-selftest-a; B=misc/pf-selftest-b
+  mkdir -p "challenges/$A" "challenges/$B"
+  printf -- '- 配点: 30\n' > "challenges/$A/README.md"; printf -- '- 配点: 10\n' > "challenges/$B/README.md"
+  td="$(bash tools/board.sh todo 2>&1)"
+  ia="$(echo "$td" | grep -n "pf-selftest-a" | cut -d: -f1)"; ib="$(echo "$td" | grep -n "pf-selftest-b" | cut -d: -f1)"
+  [ -n "$ia" ] && [ -n "$ib" ] && [ "$ia" -lt "$ib" ] && ok "todo が未着手を配点の高い順に出す" || ng "todo の一覧・並び順が不正"
+  bash tools/board.sh claim "$A" "$s" >/dev/null 2>&1 && ok "claim" || ng "claim が失敗"
+  o2=$(bash tools/board.sh claim "$A" OTHER 2>&1 || true)
   case "$o2" in *NG*) ok "二重 claim を拒否";; *) ng "他セッションの claim を拒否できない";; esac
-  mkdir -p "challenges/misc/pf-selftest"; echo "FLAG{preflight}" > "challenges/misc/pf-selftest/flag.txt"
-  bash tools/board.sh done misc/pf-selftest "$s" >/dev/null 2>&1 && ok "done（flag.txt 必須）" || ng "done が失敗"
-  bash tools/board.sh show 2>/dev/null | grep -q "提出待ち" && ok "done が提出待ちに出る" || ng "提出待ちに出ない"
-  bash tools/board.sh submitted misc/pf-selftest ok >/dev/null 2>&1 && ok "submitted ok" || ng "submitted が失敗"
-  rm -rf "challenges/misc/pf-selftest"
-  # ボードから掃除（flock 経由で該当行だけ消す）
-  awk -F'\t' '$1!="misc/pf-selftest"' board.tsv > board.tsv.pf 2>/dev/null && mv board.tsv.pf board.tsv
+  bash tools/board.sh todo 2>&1 | grep -q "pf-selftest-a" && ng "claim 済みが todo に残る" || ok "claim 済みは todo から消える"
+  bash tools/board.sh ask "$A" "$s" "preflight 依頼テスト" >/dev/null 2>&1 && ok "ask" || ng "ask が失敗"
+  sh_out="$(bash tools/board.sh show 2>&1)"
+  case "$sh_out" in *"人間への依頼"*"preflight 依頼テスト"*) ok "ask が ☎ 依頼に出る";; *) ng "ask が show に出ない";; esac
+  o3=$(bash tools/board.sh claim "$A" OTHER 2>&1 || true)
+  case "$o3" in *NG*) ok "ask 中の問題は他セッションが取れない";; *) ng "ask 中の問題を他セッションが奪える";; esac
+  bash tools/board.sh claim "$A" "$s" >/dev/null 2>&1 && ok "依頼の後に本人が claim し直せる" || ng "本人の再 claim が失敗"
+  echo "FLAG{preflight}" > "challenges/$A/flag.txt"
+  bash tools/board.sh done "$A" "$s" >/dev/null 2>&1 && ok "done（flag.txt 必須）" || ng "done が失敗"
+  sh_out="$(bash tools/board.sh show 2>&1)"
+  case "$sh_out" in *"提出待ち"*"FLAG{preflight}"*) ok "done が提出待ちに出る";; *) ng "提出待ちに出ない";; esac
+  bash tools/board.sh submitted "$A" ng >/dev/null 2>&1
+  [ "$(awk -F'\t' -v c="$A" '$1==c{print $2}' board.tsv)" = stuck ] && ok "submitted ng は stuck に戻る" || ng "submitted ng で stuck に戻らない"
+  bash tools/board.sh submitted "$A" ok >/dev/null 2>&1 && ok "submitted ok" || ng "submitted が失敗"
+  # 掃除（テスト用の問題フォルダと board の行）
+  rm -f "challenges/$A/README.md" "challenges/$A/flag.txt" "challenges/$B/README.md"
+  rmdir "challenges/$A" "challenges/$B" 2>/dev/null; rmdir challenges/misc 2>/dev/null
+  awk -F'\t' '$1!~/^misc\/pf-selftest/' board.tsv > board.tsv.pf 2>/dev/null && mv board.tsv.pf board.tsv
   [ -s board.tsv ] || rm -f board.tsv
-  ok "テスト用の行を掃除"
+  [ ! -d "challenges/$A" ] && ok "テスト用の問題と行を掃除" || wn "テスト用フォルダが残った（challenges/misc/pf-selftest-*）"
 fi
 
 # ---- 5. recon.py 回帰（配布ファイルのフラグ検出）----
@@ -116,6 +132,21 @@ PYEOF
   echo "$sout" | grep -qi "scope" && ok "webrecon も scope 外を拒否" || ng "webrecon が scope 外に接続しうる"
 else
   wn "webrecon の実地テストは --quick のため省略"
+fi
+
+# ---- 6b. tmux レイアウト ----
+sec "6b. tmux-start.sh（本番の画面配置）"
+if command -v tmux >/dev/null 2>&1; then
+  ts="pfcheck$$"
+  if SESSION="$ts" NOCLAUDE=1 bash tools/tmux-start.sh >/dev/null 2>&1; then
+    wins="$(tmux list-windows -t "$ts" -F '#W' 2>/dev/null | paste -sd, -)"
+    [ "$wins" = "cockpit,S1,S2,S3" ] && ok "窓 cockpit,S1,S2,S3 を作成" || ng "窓の構成が想定外: $wins"
+    tmux kill-session -t "$ts" 2>/dev/null
+  else
+    ng "tmux-start.sh が失敗"
+  fi
+else
+  wn "tmux 未導入（apt install tmux）"
 fi
 
 # ---- 7. 外部ツール ----
