@@ -11,3 +11,5 @@ description: フォレンジック・ステガノ（pcap, メモリダンプ, �
 2. 安く確認できる仮説から順に試し、結果を notes.md に追記する。
 3. フラグ候補は solve.py で再現してから報告する。
 4. 報告は「フラグ / 根拠 / 確信度」の3行。でっち上げない。
+
+最初の一手: `file`, `exiftool`, `binwalk`, `xxd | tail`（末尾連結の確認）, `strings -n 6 | grep -i flag`。

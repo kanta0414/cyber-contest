@@ -113,7 +113,16 @@ claude                                     # 起動
 - 開催時間中は解法・問題内容を外部（SNS・公開リポジトリ）に出さない。リポジトリは **private** のまま
 - `scope.txt` に問題文で指定された接続先だけを書く。スコアサーバーは書かない
 
-## 6. 残タスク（本番まで）
+## 6. 通し練習の結果（11/28, クラウド環境）
+`tools/make-practice.py` で作った5問（crypto×2, forensics, rev, misc）を `/triage` → solve の流れで解き、**5問すべて正解と一致**。
+- `xxd` が未導入だった → setup.sh / check.sh に追加
+- pyc は作成元の Python バージョンで読む必要がある → rev エージェントに注意書き
+- 多重エンコードの総当たりを `tools/autodecode.py` として汎用化
+- `.claude/settings.json` の `rm -rf` 禁止が実際に効くことを確認
+- Codex は未ログインのため未検証 → PC で `codex login` 後に `codex exec -p ctf` を1問試す
+- 解法例は `notes/practice/*.py`。再練習は `python3 tools/make-practice.py`（毎回別のフラグ・鍵で生成）
+
+## 7. 残タスク（本番まで）
 1. 公式ルール原文を `docs/RULES.md` に記録し、AI利用可否・ヒント減点・誤答ペナルティ・フラグ形式を確定
 2. Linux 環境で `tools/setup.sh` → `tools/check.sh`
 3. 過去問で通し練習1回、設定を微調整

@@ -2,7 +2,7 @@
 # Ubuntu 24.04 / WSL2 向け CTF ツール一括導入
 set -euo pipefail
 sudo apt-get update
-sudo apt-get install -y build-essential git tmux jq curl wget unzip p7zip-full file binutils \
+sudo apt-get install -y build-essential git tmux jq curl wget unzip p7zip-full file binutils xxd \
   python3 python3-pip python3-venv pipx gdb radare2 ltrace strace \
   binwalk foremost exiftool steghide pngcheck sleuthkit tshark \
   tesseract-ocr zbar-tools hashcat john default-jre ruby-full
