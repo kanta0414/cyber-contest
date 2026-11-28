@@ -4,7 +4,8 @@
 #   tools/board.sh claim   <genre/name> <session名>   担当を宣言（他人が担当中なら失敗）
 #   tools/board.sh stuck   <genre/name> <session名> [メモ]  行き詰まり→他セッションが引き取り可
 #   tools/board.sh release <genre/name> <session名>   担当を外す
-#   tools/board.sh done    <genre/name> <session名>   flag.txt 作成後に完了にする
+#   tools/board.sh done    <genre/name> <session名>   flag.txt 作成後に完了にする（＝人間の提出待ち）
+#   tools/board.sh submitted <genre/name> [ok|ng]     人間が提出した結果を記録（ng なら stuck に戻す）
 #   tools/board.sh show                              ボードとフラグ一覧を表示（hook が毎ターン呼ぶ）
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,7 +21,7 @@ update() { # $1=chal $2=status $3=session $4=memo
     cur="$(awk -F'\t' -v c="$1" '$1==c' "$board")"
     if [ "$2" = claim ] && [ -n "$cur" ]; then
       st="$(cut -f2 <<<"$cur")"; who="$(cut -f3 <<<"$cur")"
-      if [ "$who" != "$3" ] && { [ "$st" = claim ] || [ "$st" = done ]; }; then
+      if [ "$who" != "$3" ] && { [ "$st" = claim ] || [ "$st" = done ] || [ "$st" = submitted ]; }; then
         echo "NG: $1 は $who が $st 中" >&2; exit 1
       fi
     fi
@@ -38,6 +39,12 @@ show() {
   else
     echo "  (担当中の問題なし)"
   fi
+  if [ -s "$board" ] && awk -F'\t' '$2=="done"' "$board" | grep -q .; then
+    echo "== ★ 提出待ち（人間が CTFd で提出 → tools/board.sh submitted <問題> ok|ng）=="
+    awk -F'\t' '$2=="done"{print $1}' "$board" | while read -r c; do
+      printf '  %s: %s\n' "$c" "$(head -n1 "$root/challenges/$c/flag.txt" 2>/dev/null)"
+    done
+  fi
   echo "== 確定フラグ (challenges/*/*/flag.txt) =="
   found=0
   for f in "$root"/challenges/*/*/flag.txt; do
@@ -54,6 +61,9 @@ case "${1:-show}" in
   done) [ $# -ge 3 ] || { echo "usage: $0 done <genre/name> <session>"; exit 1; }
         [ -f "$root/challenges/$2/flag.txt" ] || { echo "NG: challenges/$2/flag.txt がありません" >&2; exit 1; }
         update "$2" done "$3";;
+  submitted) [ $# -ge 2 ] || { echo "usage: $0 submitted <genre/name> [ok|ng]"; exit 1; }
+        if [ "${3:-ok}" = ng ]; then update "$2" stuck human "提出したら Incorrect。flag.txt を見直す"
+        else update "$2" submitted human "${3:-ok}"; fi;;
   show) show;;
   *) echo "unknown: $1"; exit 1;;
 esac

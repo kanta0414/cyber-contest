@@ -11,3 +11,8 @@ description: Web問題（認証回避, SQLi, XSS, SSRF, JWT, パストラバー�
 2. 安く確認できる仮説から順に試し、結果を notes.md に追記する。
 3. フラグ候補は solve.py で再現してから報告する。
 4. 報告は「フラグ / 根拠 / 確信度」の3行。でっち上げない。
+
+注意（11/28）:
+- sqlmap / nmap / hydra は settings.json で禁止。SQLi・総当たりは手作業か python で、scope.txt のホストにだけ、少ない回数で行う
+- 例題「灯台下暗し」はページソースのコメントを逆順に読む問題だった。まず `curl -s <URL>` でソース・コメント・JS・robots.txt・Cookie を確認する
+- python スクリプトの中に書いた接続先も scope_guard が確認する（scope.txt に無いホストは実行前に止まる）

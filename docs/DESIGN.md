@@ -138,6 +138,30 @@ claude                                     # 起動
 - 学び: forensics / rev エージェントと AGENTS.md の OSINT 節に追記済み
 - CTFd 取り込み（`tools/ctfd-export.js` → `tools/import-ctfd.py`）をローカルの模擬 CTFd で確認。.exe はブラウザに止められるので保存名に `.ctfdl` を付ける
 
+## 7.2 公式過去問4問（mod.go.jp「過去問を紹介！」）
+| 問題 | ジャンル | 解法 | 結果 |
+|---|---|---|---|
+| 三角の綻び | Programming | C の %3→%2・ループ境界・1始まりの行を直して実行 | `flag{32064}` 一致 |
+| 怪しい名前解決 | Network | exfil.<base32>.internal-sys.local を連結して base32 | `flag{dn5_tunn3l_3xf1l}` 一致 |
+| 二重の格子 | Crypto | ヴィジュネル(CRYPTO) → KEY IS MONARCHY → Playfair | `flag{queenvictoria}` 一致（**小文字**。大文字で出すと誤答だった） |
+| 刻まれし証 | Forensics | SQLite の削除済みレコード（freelist）に base64 | `flag{d3l3t3d_s3cr3t_m3ss4g3}` 一致 |
+
+→ recon.py の初手だけで公式例題＋過去問 12問中 11問のフラグ候補が出る（残り OSINT は Web 検索が必要）。
+
+## 7.3 想定トラブルと対策（11/28 見直し）
+| 想定 | 影響 | 対策（済み = ✔） |
+|---|---|---|
+| 開始直後の CTFd 混雑・取り込み失敗 | 全問の着手が遅れる | ✔ zip 1つで取り込み・差分取得（ctfd-sync.sh）。失敗したら数分おいて再実行 |
+| ブラウザの複数ダウンロードが止まる | 配布ファイルが揃わない | ✔ zip 1本化。止まったら ctfd-sync.sh が一時ファイルを報告 |
+| 連続誤答で5分ロック | 提出が止まる | ✔ 再現済みだけ提出、★提出待ち一覧、submitted ok/ng 記録、別候補は flag.txt 2行目 |
+| フラグの大文字小文字・行番号の数え方 | 正解なのに誤答 | ✔ AGENTS.md に判断ルール（過去問の実例つき） |
+| solve.py が範囲外ホストに接続 | 規約違反の恐れ | ✔ scope_guard が実行する .py の中の接続先も確認 |
+| Claude の利用上限 | 後半に解けなくなる | ✔ recon（LLM 不使用）を先に全問へ。簡単な問題は recon の候補を検証するだけ |
+| メモリ不足（7GB で Ghidra＋ブラウザ＋複数セッション） | フリーズ | ✔ Ghidra はロックで1本・1.5GB 上限。当日はほかのアプリを閉じる |
+| VPN 切断 | 問題サーバーに届かない | openvpn の ping-restart で自動再接続。`~/ctf/vpn/status.sh` で確認、切れたら connect.sh を再実行 |
+| 画面ロック・スリープ | VPN・セッション停止 | 当日朝に電源設定でスリープを無効化（チェックリスト） |
+| 同じファイルを複数セッションが編集 | 上書き | ✔ board.sh claim で問題単位に排他。共通ファイルは担当を決めてから |
+
 ## 8. 残タスク（本番まで）
 1. ~~参加要領PDF~~ / ~~VPN 接続テスト~~ / ~~setup.sh（MISS 0）~~ 完了
 2. ~~Codex~~ 当日は使わない（11/28 決定。設定は残置）

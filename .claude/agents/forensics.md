@@ -19,3 +19,5 @@ description: フォレンジック・ステガノ（pcap, メモリダンプ, �
 - 画像 LSB: 全体の LSB 平均が 0 でも先頭に短いメッセージだけ入っていることがある。**最初に `~/ctf/.venv/bin/python -I tools/lsb.py <画像>...`**（巨大 PNG でも数秒）。複数画像に分割されたフラグは連結する
 - 巨大 PNG に zsteg を全探索で掛けると遅く出力も崩れる。lsb.py を先に
 - pcap: DNS クエリ名に16進でフラグ（`tshark -Y 'dns.flags.response==0' -T fields -e dns.qry.name | sort | uniq -c`）
+- SQLite: テーブルに無くても削除済みレコードがファイルに残る（freelist）。`strings` で base64（`ZmxhZ` = "flag"、`RkxBR` = "FLAG"）を探す。recon がエンコード済みフラグを自動で探す（公式過去問「刻まれし証」）
+- DNS トンネル: クエリの可変ラベルを出現順に連結 → base32/base64/hex。recon が自動で組み立てる（公式過去問「怪しい名前解決」: exfil.<base32>.internal-sys.local）

@@ -43,11 +43,16 @@ challenges/<genre>/<name>/
 - それ以外の場所からのダウンロードは、ファイル名・取得元・サイズを示して人間に確認する
 
 ## 解き方の手順
-1. README.md と files/ を確認し、`file`, `strings`, `xxd | head` 等で素性を把握する。
+0. **まず `~/ctf/.venv/bin/python -I tools/recon.py challenges/<genre>/<name>` を実行し、`work/recon.txt` を読む。**
+   公式例題8問＋公式過去問4問のうち11問は、これだけでフラグ候補が出た（LLM を使わないので速く、利用上限も減らない）。
+1. README.md と files/ を確認し、recon の「!!」行（偽装・隠しファイル・DNS トンネル・削除済みレコード等）から仮説を立てる。
 2. ジャンルと定番パターンから仮説を3つまで立て、安いものから試す。
 3. 試したことは結果も含めて notes.md に追記する（失敗も書く。交代時の引き継ぎになる）。
 4. フラグ候補が出たら、solve.py を最初から実行して再現できることを確認する。
 5. 問題文のフラグ形式（本大会の例題は `FLAG{...}`。大文字小文字も含めて問題文を優先）と一致することを確認してから flag.txt に書く。
+   - 平文の単語がそのままフラグになる問題（古典暗号など）は大文字小文字に注意。公式過去問「二重の格子」は平文 QUEENVICTORIA に対し正解 `flag{queenvictoria}`（小文字）。
+     問題文の解答形式・例に合わせ、判断できなければ flag.txt の2行目以降に別候補を書いて確信度を「中」にする（人間が1つずつ提出する。連打はしない）
+   - 「n 行目」などの数え方（0 始まり / 1 始まり）が曖昧なときは、添付画像・期待出力と一致する方を採る（過去問「三角の綻び」は 1 始まり）
 6. 最後に「フラグ / 根拠 / 確信度(高中低)」を3行で報告する。
 
 ## 複数セッションの連携（自動）
@@ -63,6 +68,16 @@ challenges/<genre>/<name>/
 - Python は `~/ctf/.venv/bin/python` だけを使う（11/28 にユーザーが決定）。リポジトリ直下の `.venv` は作らない（`tools/setup.sh` の venv 作成部分は実行しない）。入っているもの: pwntools, pycryptodome, gmpy2, z3, sympy, angr, scapy, owiener, libnum, volatility3, ROPgadget, checksec）
 - `~/ctf/modccu25/tools/`: RsaCtfTool、pwndbg、オフライン版 CyberChef（`cyberchef/CyberChef_v10.19.4.html`）
 - apt で入れるツール（gdb, ghidra, steghide など）: 未導入なら `~/ctf/modccu25/install_apt.sh` か `tools/setup.sh` を人間が sudo 付きで実行する
+
+## 重い処理とメモリ（PC は 7GB）
+- Ghidra は `bash tools/ghidra-decompile.sh <bin>` で使う（全関数の C を work/ に出す。1〜2分。ロックで同時に1本だけ）
+- .NET は `ilspycmd -p -o work/ilspy <exe>`、PyInstaller は `pyinstxtractor-ng <exe>` → 中の .pyc を `pycdc`（recon が自動で実行する）
+- 配布された .exe / ELF は実行しない（静的解析のみ）。ソースが配られた問題は写しを work/ でコンパイルして動かしてよい
+- 総当たり・hashcat・john はセッション1つだけで回す。始める前に所要時間を見積もって notes.md に書く
+
+## 提出の流れ（人間）
+- `tools/board.sh show` の「★ 提出待ち」を人間が CTFd で提出し、結果を `tools/board.sh submitted <genre/name> ok|ng` で記録する（Claude に「web/a 正解」と言えば Claude が記録してよい）
+- ng なら問題は stuck に戻る。担当セッションは notes.md を見直して別候補を探す
 
 ## 進め方
 - 10分（またはツール呼び出し30回）進展がなければ、notes.md に現状をまとめて止まり、人間に報告する。
