@@ -118,7 +118,10 @@ def autodecode(rep, where, text):
     for tok in sorted(set(TOKEN_RE.findall(text)), key=len, reverse=True)[:15]:
         out = run([sys.executable, "-I", os.path.join(ROOT, "tools/autodecode.py"), "-s", tok.decode()], timeout=20)
         if out.startswith(("FLAG{", "flag{", "Flag{")) or re.match(r"(?i)flag\{", out):
-            rep.flag(f"{where} (autodecode)", out.strip())
+            m = re.search(r"(?i)flag\{[^}\n]*\}", out)
+            route = out.split("<-", 1)[1].strip() if "<-" in out else ""
+            if m:
+                rep.flag(f"{where} (autodecode {route})", m.group())
             seen += 1
     return seen
 
@@ -260,6 +263,11 @@ def recon_file(rep, path, work, depth=0):
             run(["pyinstxtractor-ng", path], timeout=180, cwd=work)
         if "PE32" in ftype or "ELF" in ftype:
             rep.add("→ 中身を読むなら: bash tools/ghidra-decompile.sh <このファイル>（約1〜2分、同時に1本）")
+
+    if ext in (".eml", ".msg", ".mbox") or "RFC 822" in ftype or "mail" in ftype.lower():
+        out = run([sys.executable, "-I", os.path.join(ROOT, "tools/mailhops.py"), path], timeout=60)
+        rep.add("mailhops.py（Received は下から数える）:\n" + out, limit=40)
+        scan_bytes(rep, rel + " mail", out.encode())
 
     if "SQLite" in ftype:
         import sqlite3
