@@ -7,10 +7,18 @@ cd "$(dirname "$0")/.."
 FAILED=()
 try() { "$@" || { echo "WARN: 失敗: $*" >&2; FAILED+=("$*"); }; }
 
-sudo apt-get update
+# KALI_MIRROR_LIST=<sources.list 形式のファイル> を渡すと、その回だけそのミラーを使う（システム設定は変えない）
+APT=(apt-get)
+if [ -n "${KALI_MIRROR_LIST:-}" ]; then
+  parts="$(dirname "$KALI_MIRROR_LIST")/parts.d"; mkdir -p "$parts"
+  APT=(apt-get -o "Dir::Etc::SourceList=$KALI_MIRROR_LIST" -o "Dir::Etc::SourceParts=$parts")
+  echo "apt ミラー: $(grep -o 'http[^ ]*' "$KALI_MIRROR_LIST" | head -1)"
+fi
+
+sudo "${APT[@]}" update
 
 # --- 必須（Kali の実パッケージ名。exiftool は仮想パッケージなので libimage-exiftool-perl） ---
-sudo apt-get install -y \
+sudo "${APT[@]}" install -y \
   build-essential git tmux jq curl wget unzip p7zip-full file binutils xxd \
   python3 python3-pip python3-venv python3-dev pipx libgmp-dev libmpfr-dev libmpc-dev \
   gdb radare2 ltrace strace \
@@ -20,7 +28,7 @@ sudo apt-get install -y \
 
 # --- 任意（大きい / 無くても戦える） ---
 for p in ghidra jadx cyberchef seclists gobuster docker.io wine64 mono-devel; do
-  try sudo apt-get install -y "$p"
+  try sudo "${APT[@]}" install -y "$p"
 done
 if command -v docker >/dev/null; then
   try sudo systemctl enable --now docker
