@@ -35,6 +35,12 @@ challenges/<genre>/<name>/
 - 許可するのは **GET だけ**: `/api/v1/challenges`、`/api/v1/challenges/<id>`、`/api/v1/notifications`、配布ファイル（`/files/...`）
 - **禁止**: フラグの送信（`/api/v1/challenges/attempt`）、ヒントの解除（`/api/v1/unlocks`）、アカウント・チーム設定の変更、ほかの参加者の情報の閲覧、短時間の大量アクセス
 - ログインとフラグ提出は人間だけが行う。CTFd のホストは scope.txt に書かない
+- 手順: `bash tools/ctfd-sync.sh --ids` → その配列を `window.__CTFD_SKIP` に入れて `tools/ctfd-export.js` を実行（先頭に await）→ `bash tools/ctfd-sync.sh`。全ファイルが1つの zip で落ちるので、内蔵ブラウザの保存ダイアログは1回だけ。新しい問題が追加されたら同じ手順で差分だけ取る
+
+## ダウンロードの事前承認（11/28 人間が許可）
+- 次のダウンロードは確認なしで行ってよい: CTFd の配布ファイル（上の手順）、scope.txt にある問題サーバーからの取得、公式例題・過去問ページの配布ファイル
+- 保存先は challenges/<genre>/<name>/files/（または work/）。配布ファイルは実行しない（.exe は静的解析のみ）
+- それ以外の場所からのダウンロードは、ファイル名・取得元・サイズを示して人間に確認する
 
 ## 解き方の手順
 1. README.md と files/ を確認し、`file`, `strings`, `xxd | head` 等で素性を把握する。
