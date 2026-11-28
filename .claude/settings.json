@@ -11,11 +11,11 @@
     ],
     "ask": [
       "Bash(curl:*)", "Bash(wget:*)", "Bash(nc:*)", "Bash(ffuf:*)", "Bash(hashcat:*)", "Bash(john:*)",
-      "WebFetch"
+      "WebFetch", "Bash(git push:*)"
     ],
     "deny": [
       "Bash(nmap:*)", "Bash(masscan:*)", "Bash(sqlmap:*)", "Bash(hydra:*)",
-      "Bash(git push:*)", "Bash(rm -rf:*)", "Bash(sudo:*)"
+      "Bash(rm -rf:*)", "Bash(sudo:*)"
     ]
   },
   "hooks": {
