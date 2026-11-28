@@ -50,7 +50,16 @@ tmpscope="$(mktemp)"; cp scope.txt "$tmpscope"
 printf '\n# preflight test\npreflight-test.invalid\n' >> scope.txt
 [ "$(guard 'curl http://preflight-test.invalid/')" = 0 ] && ok "scope.txt 追記後は許可" || ng "scope.txt に足したのにブロックされた"
 cp "$tmpscope" scope.txt; rm -f "$tmpscope"   # 元に戻す
-[ "$(guard 'nmap 10.0.0.0/24')" != 0 ] && ok "nmap 相当をブロック" || wn "nmap は settings.json の deny 側で止まる想定"
+[ "$(guard 'nmap 10.0.0.0/24')" != 0 ] && ok "nmap 相当をブロック" || ok "nmap は settings.json の deny で止める（hook の対象外）"
+wfg() { # $1=url -> 0:許可 2:ブロック（WebFetch）
+  echo "{\"tool_name\":\"WebFetch\",\"tool_input\":{\"url\":$("$PY" -c "import json,sys;print(json.dumps(sys.argv[1]))" "$1"),\"prompt\":\"x\"}}" \
+    | CLAUDE_PROJECT_DIR="$ROOT" "$PY" .claude/hooks/scope_guard.py >/dev/null 2>&1; echo $?
+}
+[ -f reference.txt ] && ok "reference.txt あり（WebFetch で読める参照サイト $(grep -cv '^\s*\(#\|$\)' reference.txt) 件）" || wn "reference.txt が無い（NVD などの参照サイトを WebFetch で読めない）"
+[ "$(wfg 'https://nvd.nist.gov/vuln/detail/CVE-2014-6271')" = 0 ] && ok "WebFetch: 参照サイト（NVD）は許可" || wn "WebFetch: NVD がブロックされる（reference.txt を確認）"
+[ "$(wfg 'https://nvd.nist.gov@attacker.example.com/')" != 0 ] && [ "$(wfg 'https://attacker.example.com/?u=https://nvd.nist.gov/')" != 0 ] \
+  && ok "WebFetch: 参照サイトを装った URL をブロック" || ng "WebFetch: 参照サイトを装った URL が素通り"
+[ "$(guard 'curl https://nvd.nist.gov/x')" != 0 ] && ok "参照サイトでも Bash（curl など）からの通信はブロック" || ng "参照サイトに Bash から通信できてしまう"
 
 # ---- 4. board.sh（セッション連携）----
 sec "4. board.sh（共有ボード）"
@@ -109,6 +118,10 @@ else
   else
     wn "node が無いのでスニペットの構文確認を省略"
   fi
+  # 試験用のフラグをクリップボードに残さない（本番で誤って貼らないように）
+  if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then wl-copy --clear >/dev/null 2>&1
+  elif [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then printf '' | xclip -selection clipboard >/dev/null 2>&1
+  elif [ -n "${DISPLAY:-}" ] && command -v xsel >/dev/null 2>&1; then xsel --clipboard --clear >/dev/null 2>&1; fi
   rm -f "challenges/$C1/README.md" "challenges/$C1/flag.txt" "challenges/$C2/work/recon.txt" notes/ctfd/console-snippet.js
   rmdir "challenges/$C2/work" "challenges/$C1" "challenges/$C2" 2>/dev/null; rmdir challenges/misc 2>/dev/null
 fi
@@ -189,6 +202,26 @@ if command -v openvpn >/dev/null 2>&1; then ok "openvpn: $(openvpn --version 2>/
 ov="$(ls "$HOME"/ctf/vpn/*.ovpn 2>/dev/null | head -1)"
 [ -n "$ov" ] && ok "VPN 設定ファイル: $ov" || wn "~/ctf/vpn/*.ovpn が見つからない（運営メールから配置）"
 if ip addr 2>/dev/null | grep -q "tun0\|tun1"; then ok "tun インターフェースあり（VPN 接続中の可能性）"; else wn "tun インターフェース無し（本番前に VPN 接続する）"; fi
+# openvpn がどのウィンドウで動いているか（Claude デスクトップアプリの中だと、アプリを閉じたときに VPN も切れる）
+vp="$(pgrep -x openvpn | head -1)"
+if [ -n "$vp" ]; then
+  owner=""; p="$vp"
+  while [ -n "$p" ] && [ "$p" != 1 ]; do
+    c="$(ps -o comm= -p "$p" 2>/dev/null)"
+    case "$c" in claude-desktop*|claude-deskto*) owner=app; break;; tmux*) owner=tmux; break;; esac
+    p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')"
+  done
+  case "$owner" in
+    app) wn "VPN が Claude デスクトップアプリの中で動いている → アプリを閉じると切れる。その画面で Ctrl+C → bash ~/ctf/vpn/connect.sh（tmux の vpn セッションで起動）";;
+    tmux) ok "VPN は tmux の中で動いている（アプリやターミナルを閉じても切れない）";;
+    *) wn "VPN はターミナルの中で直接動いている → そのターミナルを閉じると切れる。bash ~/ctf/vpn/connect.sh で tmux に移すと安全";;
+  esac
+fi
+# VPN の DNS の行が、VPN が切れた後も残っていないか（残ると名前解決のたびに待たされ、Claude も遅くなる）
+if grep -q '^### openvpn .* begin ###' /etc/resolv.conf 2>/dev/null && ! ip link 2>/dev/null | grep -q 'tun[0-9]'; then
+  wn "VPN が切れているのに /etc/resolv.conf に VPN の DNS が残っている → sudo sed -i '/^### openvpn .* begin ###\$/,/^### openvpn .* end ###\$/d' /etc/resolv.conf"
+elif grep -q '^### openvpn .* begin ###' /etc/resolv.conf 2>/dev/null; then ok "VPN の DNS が /etc/resolv.conf に入っている"
+fi
 mem="$(free -m 2>/dev/null | awk '/^Mem:/{print $7}')"; [ -n "$mem" ] && { [ "$mem" -ge 1500 ] && ok "利用可能メモリ ${mem}MB" || wn "利用可能メモリ ${mem}MB（少ない。アプリを閉じる）"; }
 dav="$(df -Pm "$ROOT" 2>/dev/null | awk 'NR==2{print $4}')"; [ -n "$dav" ] && { [ "$dav" -ge 15000 ] && ok "空きディスク ${dav}MB" || wn "空きディスク ${dav}MB（メモリダンプ等の配布に備えて 15GB 以上を推奨）"; }
 

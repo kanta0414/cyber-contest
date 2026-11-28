@@ -22,7 +22,7 @@ description: Network 問題（pcap/pcapng の解析、DNS・HTTP・SMTP・FTP �
 
 定番の手順:
 - ポートスキャンのログ: SYN に対して SYN/ACK を返したポートが open（`-Y 'tcp.flags.syn==1 && tcp.flags.ack==1'` の送信元ポート）。答えは昇順・カンマ区切りなど問題文の形式に合わせる
-- 攻撃の特定 → CVE → CVSS: HTTP リクエストのパターン（`() { :; };` = Shellshock 等）から CVE を特定し、NVD（nvd.nist.gov）で版を指定してスコアを読む
+- 攻撃の特定 → CVE → CVSS: HTTP リクエストのパターン（`() { :; };` = Shellshock 等）から CVE を特定し、NVD を WebFetch で読む（`https://nvd.nist.gov/vuln/detail/CVE-XXXX-YYYY`。reference.txt にあるので許可される）。問題文が CVSS v2 / v3 のどちらを求めているかを確認してから値を読む
 - 送信元の偽装: IP ヘッダの送信元だけでなく MAC アドレス・TTL・IP ID の連番を突き合わせて本当の端末を探す
 
 過去問から:

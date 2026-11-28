@@ -13,7 +13,7 @@
 | 今〜07:30 | **使用量クレジット**を有効にして月の上限額を設定。週の上限のリセット日時を確認。Kali: `git pull` → 不足ツールの導入（`apt upgrade` はしない）→ xclip・swap・スリープ無効 → VPN 接続中に `bash tools/preflight.sh`。Windows: 更新の一時停止・`powercfg` | 今の枠（〜08:52）は本番の枠に影響しない。ミニリハーサル（PLAN.md §2.6）に使ってよい（週の上限は +10% 以内に） |
 | 07:30 | ミニリハーサルの片付け（PLAN.md §2.6 の手順6） | — |
 | 08:00 | **コードフリーズ**（以後ツールを変えない） | — |
-| 08:30 | スリープ・画面ロックの無効を確認 → VPN 接続（`~/ctf/vpn/status.sh`）→ `bash tools/preflight.sh` で FAIL 0 | — |
+| 08:30 | スリープ・画面ロックの無効を確認 → VPN 接続: `bash ~/ctf/vpn/connect.sh`（tmux の vpn セッションで動くので、09:00 にデスクトップアプリを閉じても切れない。接続したら Ctrl-b d）→ `~/ctf/vpn/status.sh` → `bash tools/preflight.sh` で FAIL 0 | — |
 | 08:45 | Windows で VM のチェックポイント（PLAN.md §4） | — |
 | 08:52〜09:00 | **Claude に何も送らない**（08:52 以降の最初の1通が、本番の枠①の開始になる） | 使わない |
 | 09:00 | **T0**: Claude デスクトップアプリと余分なブラウザを閉じる → `bash tools/tmux-start.sh` → `tmux attach -t ctf` → S1〜S3 に最初の指示を貼る（PLAN.md §6）→ どれかの窓で `/usage` を見て、リセットが 14:00 ごろか確認 | 待機 |
@@ -68,7 +68,7 @@
 | 利用上限に達した | クレジットが有効なら、そのまま続く（通知が出ても止まっていない）。無効なら、リセット時刻まで人間が速攻レーンと OSINT を進める |
 | ある窓の Claude が落ちた | その窓で `DISABLE_AUTOUPDATER=1 claude --model sonnet` → `S<n> 続行` |
 | 取り込みが失敗した | 数分おいて手順3の 2〜4 を再実行。だめなら問題文を README.md に貼り、添付を files/ に置く（`tools/new-chal.sh`） |
-| VPN が切れた | `~/ctf/vpn/status.sh` → 切れていれば cockpit 左で再接続 |
+| VPN が切れた | `~/ctf/vpn/status.sh` → 切れていれば `bash ~/ctf/vpn/connect.sh`（vpn セッションが残っていればその画面が開くので、Enter で閉じてからもう一度実行）。問題のホスト名が引けなければ `getent hosts <ホスト>`、だめなら IP を `/etc/hosts` に追記 |
 | VPN 接続中に Claude が応答しない | `ip route` で既定経路が tun 経由になっていないか確認（PLAN.md §4） |
 | 問題のホスト名が引けない | `getent hosts <ホスト>`。IP が問題文にあれば IP で接続。scope.txt にも IP を追記 |
 | 動作が重い | Ghidra とブラウザのタブを閉じる。セッションを1つ止める |
