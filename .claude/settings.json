@@ -19,6 +19,12 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/tools/board.sh\" show" }] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/tools/board.sh\" show" }] }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash|WebFetch",

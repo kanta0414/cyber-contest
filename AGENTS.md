@@ -27,6 +27,20 @@ challenges/<genre>/<name>/
 5. 問題文のフラグ形式（例: `flag{...}`）と一致することを確認してから flag.txt に書く。
 6. 最後に「フラグ / 根拠 / 確信度(高中低)」を3行で報告する。
 
+## 複数セッションの連携（自動）
+- 正式な作業場所はこのリポジトリ（`~/デスクトップ/cyber-contest`）だけ。`~/ctf/modccu25` はツール置き場として使う（下の「ツールの場所」を参照）。
+- 共有ボードは `board.tsv`。各ターンの開始時に、hook が `tools/board.sh show` の結果を自動で読み込ませる。ほかのセッションの担当状況とフラグはそこで確認する。
+- 問題に着手する前に `tools/board.sh claim <genre/name> <自分のセッション名>` を実行する。NG が返ったら、その問題には手を出さず別の問題を選ぶ。
+- 10分進展がなければ `tools/board.sh stuck <genre/name> <名前> "<試したことの要約>"` を実行してから止まる。stuck の問題はほかのセッションが claim し直してよい（その前に notes.md を読む）。
+- フラグが確定したら `flag.txt` に書き、`tools/board.sh done <genre/name> <名前>` を実行する。フラグの一覧は flag.txt から自動で集計するので、別の一覧ファイルは作らない。
+- done / stuck のときは、ListAgents に出るほかのCTFセッション全員に SendMessage で1行通知する（例: `DONE crypto/rsa1 flag.txt作成済` / `STUCK web/login: SQLi不可, JWT未検証`）。
+- セッション名は ListAgents に出る自分の名前を使う。
+
+## ツールの場所
+- Python は `~/ctf/.venv/bin/python` だけを使う（11/28 にユーザーが決定）。リポジトリ直下の `.venv` は作らない（`tools/setup.sh` の venv 作成部分は実行しない）。入っているもの: pwntools, pycryptodome, gmpy2, z3, sympy, angr, scapy, owiener, libnum, volatility3, ROPgadget, checksec）
+- `~/ctf/modccu25/tools/`: RsaCtfTool、pwndbg、オフライン版 CyberChef（`cyberchef/CyberChef_v10.19.4.html`）
+- apt で入れるツール（gdb, ghidra, steghide など）: 未導入なら `~/ctf/modccu25/install_apt.sh` か `tools/setup.sh` を人間が sudo 付きで実行する
+
 ## 進め方
 - 10分（またはツール呼び出し30回）進展がなければ、notes.md に現状をまとめて止まり、人間に報告する。
 - 推測でフラグをでっち上げない。確信が低い場合はそう書く。

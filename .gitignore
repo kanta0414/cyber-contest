@@ -8,3 +8,6 @@ challenges/*/*/files/
 challenges/*/*/work/
 practice-answers.txt
 notes/practice/run1/
+board.tsv
+board.tsv.tmp
+.board.lock
