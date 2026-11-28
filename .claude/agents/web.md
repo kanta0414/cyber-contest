@@ -12,6 +12,10 @@ description: Web問題（認証回避, SQLi, XSS, SSRF, JWT, パストラバー�
 3. フラグ候補は solve.py で再現してから報告する。
 4. 報告は「フラグ / 根拠 / 確信度」の3行。でっち上げない。
 
+最初の一手: `~/ctf/.venv/bin/python -I tools/webrecon.py <問題文のURL> --chal challenges/web/<name>` を実行し、work/webrecon.txt を読む。
+GET だけ・約20リクエストで、ヘッダ、Cookie（JWT と Flask session を自動デコード）、HTML コメント（逆順も）、hidden input、フォーム、JS（base64/hex/rot13 のフラグ、隠しパス）、robots.txt とその奥、.git/HEAD などを調べる。scope.txt にないホストは拒否する。
+★ が出たら solve.py で再現する。出なければ「!!」行から仮説を立てる。
+
 注意（11/28）:
 - sqlmap / nmap / hydra は settings.json で禁止。SQLi・総当たりは手作業か python で、scope.txt のホストにだけ、少ない回数で行う
 - 例題「灯台下暗し」はページソースのコメントを逆順に読む問題だった。まず `curl -s <URL>` でソース・コメント・JS・robots.txt・Cookie を確認する
