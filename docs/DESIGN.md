@@ -1,7 +1,7 @@
 # 防衛省サイバーコンテスト U-25 学生大会 — 環境・AI運用設計
 
-> 本番: **2026-11-29（日）** オンライン・クイズ形式CTF（個人戦想定）
-> ⚠️ 生成AI・AIエージェント・自動提出の可否は**未確認**。当日までに公式ルール（募集要項・注意事項）を必ず読み、`docs/RULES.md` に原文を貼って本設計を合わせること。AIが禁止なら第3〜5章は使わず、第2章（ツール環境）とテンプレだけで戦う。
+> 本番: **2026-11-29（日）10:00〜18:00** オンライン・クイズ形式CTF（個人戦・27問・フラグ形式 `FLAG{...}`）
+> ⚠️ 生成AI・AIエージェント・自動提出の可否は公式ページに記載なし。**参加要領PDFで確認**し `docs/RULES.md` に追記すること。AIが禁止なら第3〜5章は使わず、第2章（ツール環境）とテンプレだけで戦う。
 
 ---
 
@@ -123,8 +123,14 @@ claude                                     # 起動
 - Codex は未ログインのため未検証 → PC で `codex login` 後に `codex exec -p ctf` を1問試す
 - 解法例は `notes/practice/*.py`。再練習は `python3 tools/make-practice.py`（毎回別のフラグ・鍵で生成）
 
-## 7. 残タスク（本番まで）
-1. 公式ルール原文を `docs/RULES.md` に記録し、AI利用可否・ヒント減点・誤答ペナルティ・フラグ形式を確定
-2. Kali で `bash tools/setup.sh`（sudo を使うので人間が実行）→ `bash tools/check.sh` で MISS 0 を確認
-3. 過去問で通し練習1回、設定を微調整
-4. GitHub に private リポジトリを作って push（コンテナが消えても残るように）
+## 7. Kali での確認（11/28 夕方）
+- `~/ctf/.venv`（Python 3.14）を正式な venv とし、check.sh もそれを見るように変更。python libs OK
+- sudo 不要なものは導入済み: uv、pycdc/pycdas（`~/ctf/modccu25/tools/pycdc`）、Python 3.8/3.10/3.11/3.12/3.13（uv）、pyjwt・pefile・capstone・pyzipper
+- 練習5問を Kali 上で再生成して解き、5/5 一致（pyc 問題は 3.12 で生成・解析）
+- 残り MISS（sudo が必要）: gdb, foremost, steghide, stegseek, zsteg, pngcheck, tesseract, zbarimg, ghidra, jadx, docker, codex(node)
+
+## 8. 残タスク（本番まで）
+1. 参加要領PDFを読み、AI利用可否・ヒント・誤答ペナルティ・サーバーのアドレスを `docs/RULES.md` に追記
+2. VPN 設定ファイルを取得し（URL は 11/30 0:00 まで有効）、`sudo openvpn` で接続テスト
+3. `bash tools/setup.sh`（sudo）→ `bash tools/check.sh` で MISS を確認
+4. 当日: 問題サーバーのホストを `scope.txt` に追記

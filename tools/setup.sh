@@ -19,7 +19,7 @@ sudo apt-get install -y \
   nodejs npm
 
 # --- 任意（大きい / 無くても戦える） ---
-for p in ghidra jadx cyberchef seclists gobuster docker.io; do
+for p in ghidra jadx cyberchef seclists gobuster docker.io wine64 mono-devel; do
   try sudo apt-get install -y "$p"
 done
 if command -v docker >/dev/null; then
@@ -35,13 +35,13 @@ export PATH="$HOME/.local/bin:$PATH"
 command -v uv >/dev/null || pipx install uv
 command -v vol >/dev/null || try pipx install volatility3   # Kali の apt には無い
 
-# Kali の python3 は 3.14 で、ライブラリの対応が遅れることがあるため venv は 3.12 に固定。
-# 取得に失敗したらシステムの python3 で作る。
-if [ ! -d .venv ]; then
+# 正式な venv は ~/ctf/.venv（11/28 構築済み: pwntools, pycryptodome, gmpy2, z3, angr, volatility3 など）。
+# それが無い場合だけリポジトリ直下に作る。
+if [ ! -x "$HOME/ctf/.venv/bin/python" ] && [ ! -d .venv ]; then
   uv venv --python 3.12 .venv || uv venv --python python3 .venv
+  VIRTUAL_ENV="$PWD/.venv" uv pip install --python .venv/bin/python \
+    pwntools pycryptodome gmpy2 sympy z3-solver requests scapy pillow numpy pyjwt pefile
 fi
-VIRTUAL_ENV="$PWD/.venv" uv pip install --python .venv/bin/python \
-  pwntools pycryptodome gmpy2 sympy z3-solver requests scapy pillow numpy
 # pyc の逆コンパイル用に別バージョンの Python も用意（作成元と同じ版で読む必要がある）
 try uv python install 3.8 3.10 3.11 3.13
 
