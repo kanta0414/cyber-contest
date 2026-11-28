@@ -51,6 +51,8 @@ class Report:
     def flag(self, where, s):
         if re.search(r"[^\x20-\x7e]", s):  # FLAG{結果} のような問題文の形式例は除外
             return
+        if re.fullmatch(r"(?i)flag\{(%[-\d.]*[sdixXu]|x+|\.+|…|\*+|\{\}|flag)\}", s):  # printf 書式・形式例（flag{%d} / FLAG{XXXX}）
+            return
         if s not in (x for _, x in self.flags):
             self.flags.append((where, s))
 
