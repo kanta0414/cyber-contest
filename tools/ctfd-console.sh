@@ -20,9 +20,9 @@ out="notes/ctfd/console-snippet.js"
   grep -v '^//' tools/ctfd-export.js   # 先頭のコメント行を除き、(async () => {...})(); を await する
 } > "$out"
 n="$(printf '%s' "$ids" | tr -cd ',' | wc -c)"; [ "$ids" = "[]" ] && skipn=0 || skipn=$((n + 1))
-if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then wl-copy < "$out"; c=1
-elif [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then xclip -selection clipboard < "$out"; c=1
-elif [ -n "${DISPLAY:-}" ] && command -v xsel >/dev/null 2>&1; then xsel --clipboard --input < "$out"; c=1
+if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then wl-copy < "$out" >/dev/null 2>&1; c=1
+elif [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then xclip -selection clipboard < "$out" >/dev/null 2>&1; c=1
+elif [ -n "${DISPLAY:-}" ] && command -v xsel >/dev/null 2>&1; then xsel --clipboard --input < "$out" >/dev/null 2>&1; c=1
 else c=0; fi
 echo "スニペット: $out（取り込み済み $skipn 問は除外）"
 if [ "$c" = 1 ]; then echo "クリップボードにコピーしました → CTFd のタブのコンソールに貼って Enter"

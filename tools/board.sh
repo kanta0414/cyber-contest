@@ -86,9 +86,9 @@ copy_flag() { # 手打ちによる誤答を防ぐ。flag.txt の1行目、無け
     src="recon の候補（未検証）"
   fi
   [ -n "$v" ] || { echo "NG: $c に flag.txt も recon の候補もありません" >&2; exit 1; }
-  if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then printf '%s' "$v" | wl-copy; echo "コピーしました"
-  elif [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then printf '%s' "$v" | xclip -selection clipboard; echo "コピーしました"
-  elif [ -n "${DISPLAY:-}" ] && command -v xsel >/dev/null 2>&1; then printf '%s' "$v" | xsel --clipboard --input; echo "コピーしました"
+  if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then printf '%s' "$v" | wl-copy >/dev/null 2>&1; echo "コピーしました"
+  elif [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then printf '%s' "$v" | xclip -selection clipboard >/dev/null 2>&1; echo "コピーしました"
+  elif [ -n "${DISPLAY:-}" ] && command -v xsel >/dev/null 2>&1; then printf '%s' "$v" | xsel --clipboard --input >/dev/null 2>&1; echo "コピーしました"
   else echo "（クリップボードが使えないので、下の行を選択してコピー）"; fi
   echo "$c [$src]: $v"
 }
