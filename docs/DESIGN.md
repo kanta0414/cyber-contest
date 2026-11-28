@@ -122,7 +122,29 @@ claude                                     # 起動
 - Codex は未ログインのため未検証 → PC で `codex login` 後に `codex exec -p ctf` を1問試す
 - 解法例は `notes/practice/*.py`。再練習は `python3 tools/make-practice.py`（毎回別のフラグ・鍵で生成）
 
+## 6.5 高速化ツール（11/29 早朝に追加）
+AI を呼ぶ前に機械的に済ませられることを先に片付け、AI の往復回数を減らす。
+
+| コマンド | 内容 |
+|---|---|
+| `tools/recon.sh <問題>...` | file / strings / xxd / binwalk / exiftool / 種類別（png・jpeg・zip・pcap・ELF）の下調べ＋フラグ直接検索＋quickwins を `work/recon.md` に書く。通信なし、5問で0.5秒 |
+| `tools/quickwins.py <問題>` | 単一・繰り返し鍵XOR（フラグ接頭辞を既知平文に）、RSA（小さいe・nが素数・p,q同梱）を数秒で試す |
+| `tools/flaggrep.sh <dir>` | 生バイト・UTF-16・gzip/zip内からフラグ形式を検索 |
+| `tools/run-all.sh -n 3 -a both` | 未解決の全問に recon → `claude -p "/solve"` / `codex exec` を並列実行。ログは `work/agent-*.log` |
+| `tools/status.sh` | 全問の 解決/進行中/未着手 とフラグを一覧 |
+
+- フラグ形式が `flag{...}` 以外なら、最初に `export FLAG_PREFIX=XXXX`（例: `export FLAG_PREFIX=MOD`）。全ツールが従う。
+- `/solve` は最初に `work/recon.md` を読むように変更済み。
+- 練習5問（seed 7）では、**AIを使わず recon だけで4問**（RSA小e・XOR・png末尾zip・多重エンコード）のフラグ候補が出た。残る rev（pyc）だけ AI に回せばよい。
+
+**本番の流れ（推奨）**
+1. 全問を `new-chal.sh` で取り込む → `export FLAG_PREFIX=...` → `tools/recon.sh challenges/*/*/`
+2. `grep -A3 -E '直接ヒット|quickwins|多重エンコード' challenges/*/*/work/recon.md` で即答候補を拾い、検証して提出
+3. 残りを `tools/run-all.sh -n 3 -a both`（並列数はレート制限を見て調整）。重い問題は対話の `claude` で `/solve`
+4. `tools/status.sh` で回収 → フラグを検証して人間が提出
+
 ## 7. 残タスク（本番まで）
+0. **最優先**：事務局メールの参加要領PDFを読み、生成AIの利用可否を確認（未確認のまま）
 1. 公式ルール原文を `docs/RULES.md` に記録し、AI利用可否・ヒント減点・誤答ペナルティ・フラグ形式を確定
 2. Linux 環境で `tools/setup.sh` → `tools/check.sh`
 3. 過去問で通し練習1回、設定を微調整
