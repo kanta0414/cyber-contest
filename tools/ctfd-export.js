@@ -40,7 +40,10 @@
   const only = window.__CTFD_ONLY || null; // 例: window.__CTFD_ONLY = [12, 15] で一部だけ再取得
   const skip = new Set(window.__CTFD_SKIP || []); // 取り込み済みの id
   const list = (await get("/api/v1/challenges")).data;
-  const out = { exported_at: new Date().toISOString(), origin: location.origin, challenges: [] };
+  // 解いた問題の id（取り込み済みで skip する問題も含む。一覧の API に入っているので追加のアクセスなし）
+  // → import-ctfd.py が board を自動で submitted ok にする（提出結果の記録漏れを防ぐ）
+  const solved_ids = list.filter((c) => c.solved_by_me).map((c) => c.id);
+  const out = { exported_at: new Date().toISOString(), origin: location.origin, solved_ids, challenges: [] };
   const entries = [], log = [];
   for (const c of list) {
     if (only && !only.includes(c.id)) continue;
@@ -73,5 +76,5 @@
   a.download = `ctfd-bundle-${stamp}.zip`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  return { bundle: a.download, challenges: out.challenges.length, files: entries.length - 1, errors: log };
+  return { bundle: a.download, challenges: out.challenges.length, files: entries.length - 1, solved: solved_ids.length, errors: log };
 })();

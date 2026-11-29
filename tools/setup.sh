@@ -27,7 +27,9 @@ sudo "${APT[@]}" install -y \
   nodejs npm
 
 # --- 任意（大きい / 無くても戦える） ---
-for p in ghidra jadx cyberchef seclists gobuster docker.io wine64 mono-devel; do
+# reveng: 独自プロトコルの CRC パラメータ（幅・多項式・初期値・反転）をサンプルから推定する（11/29 c25 で不足）
+#   apt に無い環境では警告だけ出る。そのときは下の crcbeagle を使う
+for p in ghidra jadx cyberchef seclists gobuster docker.io wine64 mono-devel reveng; do
   try sudo "${APT[@]}" install -y "$p"
 done
 if command -v docker >/dev/null; then
@@ -49,6 +51,10 @@ if [ ! -x "$HOME/ctf/.venv/bin/python" ] && [ ! -d .venv ]; then
   uv venv --python 3.12 .venv || uv venv --python python3 .venv
   VIRTUAL_ENV="$PWD/.venv" uv pip install --python .venv/bin/python \
     pwntools pycryptodome gmpy2 sympy z3-solver requests scapy pillow numpy pyjwt pefile
+fi
+# CRC の推定・計算（crcbeagle: サンプルから CRC 設定を探す、crcmod: 任意パラメータの CRC 計算）。11/29 c25 で不足
+if [ -x "$HOME/ctf/.venv/bin/python" ]; then
+  try uv pip install --python "$HOME/ctf/.venv/bin/python" crcbeagle crcmod
 fi
 # pyc の逆コンパイル用に別バージョンの Python も用意（作成元と同じ版で読む必要がある）
 try uv python install 3.8 3.10 3.11 3.13

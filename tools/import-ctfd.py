@@ -7,6 +7,7 @@ usage: python3 tools/import-ctfd.py ~/ダウンロード/ctfd-export.json [--dow
 - 配布ファイル ctfd-file__<id>__<name> を downloads から files/ へ移す
 - 問題文と接続情報からホスト名・IP を拾い、scope.txt の候補として表示する（--add-scope で追記）
 - 最後に docs/TRIAGE.md の下書き用に一覧を表示する
+- CTFd で解いた問題（solved_ids / solved_by_me）を board.tsv に submitted ok として記録する（記録漏れを防ぐ）
 """
 import argparse
 import html
@@ -14,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -36,6 +38,41 @@ def to_text(s):
 def slug(c):
     ascii_part = re.sub(r"[^a-z0-9]+", "-", c["name"].lower()).strip("-")[:30]
     return f"c{c['id']}" + (f"-{ascii_part}" if ascii_part else "")
+
+
+def sync_solved(data):
+    """CTFd 上で解けている問題を board に submitted ok として記録する。人間が board.sh submitted を打ち忘れても、
+    取り込み（差分）のたびに ★提出待ちが実態と揃う。"""
+    solved = set(data.get("solved_ids") or []) | {c["id"] for c in data.get("challenges", []) if c.get("solved_by_me")}
+    if not solved:
+        return
+    by_id = {}
+    for g in sorted(os.listdir(os.path.join(ROOT, "challenges"))):
+        gd = os.path.join(ROOT, "challenges", g)
+        for n in sorted(os.listdir(gd)) if os.path.isdir(gd) else []:
+            try:
+                m = re.search(r"^- CTFd id: (\d+)", open(os.path.join(gd, n, "README.md"), encoding="utf-8").read(), re.M)
+            except OSError:
+                continue
+            if m:
+                by_id[int(m.group(1))] = f"{g}/{n}"
+    board = os.path.join(ROOT, "board.tsv")
+    status = {}
+    if os.path.exists(board):
+        for line in open(board, encoding="utf-8"):
+            p = line.rstrip("\n").split("\t")
+            if len(p) >= 2:
+                status[p[0]] = p[1]
+    marked = []
+    for cid in sorted(solved):
+        c = by_id.get(cid)
+        if c and status.get(c) != "submitted":
+            subprocess.run(["bash", os.path.join(ROOT, "tools", "board.sh"), "submitted", c, "ok"],
+                           check=False, stdout=subprocess.DEVNULL)
+            marked.append(c)
+    print(f"\n== CTFd で解答済み: {len(solved)} 問（board に submitted ok を記録: {len(marked)} 問）==")
+    for c in marked:
+        print(f"  {c}")
 
 
 def main():
@@ -99,6 +136,7 @@ def main():
         print("  → scope.txt に追記しました")
     elif new:
         print("  → 追記するには --add-scope を付けて再実行")
+    sync_solved(data)
     left = [f for f in os.listdir(a.downloads) if f.startswith("ctfd-file__")] if os.path.isdir(a.downloads) else []
     if left:
         print(f"\n!! downloads に未処理の配布ファイルが {len(left)} 件あります: {left[:5]}")
