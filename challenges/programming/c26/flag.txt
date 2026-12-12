@@ -1,0 +1,1 @@
+FLAG{cwe14_memset_removed_key_in_tcache}

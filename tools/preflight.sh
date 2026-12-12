@@ -25,7 +25,7 @@ den="$("$PY" -c "import json;d=json.load(open('.claude/settings.json'));print(' 
 for must in "rm -rf" "sudo" "nmap"; do
   case "$den" in *"$must"*) ok "deny に $must";; *) ng "deny に $must が無い（破壊/スキャンの保護が外れている）";; esac
 done
-for f in AGENTS.md CLAUDE.md scope.txt docs/RULES.md docs/RUNBOOK.md; do
+for f in AGENTS.md CLAUDE.md docs/OPS.md scope.txt docs/RULES.md docs/RUNBOOK.md; do
   [ -f "$f" ] && ok "必須ファイル $f" || ng "必須ファイル $f が無い"
 done
 

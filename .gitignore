@@ -12,3 +12,17 @@ board.tsv
 board.tsv.tmp
 .board.lock
 notes/ctfd/
+
+# 司令塔が波ごとに書く使用量
+notes/usage.txt
+
+# 機密・ローカル設定
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# 依存・ビルド成果物
+node_modules/
+dist/
+build/
+*.o

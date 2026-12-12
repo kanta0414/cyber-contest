@@ -4,7 +4,7 @@
 // 結果: 全部を1つの zip（ctfd-bundle-<時刻>.zip、無圧縮）にまとめて1回だけダウンロードする。
 //       内蔵ブラウザで保存ダイアログが出ても1回で済む。中身は ctfd-export.json と ctfd-file__<id>__<名前>.ctfdl
 // その後: bash tools/ctfd-sync.sh（zip を展開して取り込み・scope.txt 追記まで自動）
-// 禁止事項（AGENTS.md）: attempt / unlocks などの POST は絶対に呼ばない。
+// 禁止事項（docs/OPS.md §4）: attempt / unlocks などの POST は絶対に呼ばない。
 (async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const get = async (path) => {

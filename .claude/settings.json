@@ -108,7 +108,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/board.sh\" show"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/board.sh\" brief"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/ctf/.venv/bin/python\" -I \"$CLAUDE_PROJECT_DIR/tools/ctx_guard.py\""
           }
         ]
       }

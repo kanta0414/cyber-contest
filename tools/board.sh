@@ -12,6 +12,7 @@
 #   tools/board.sh memo    <genre/name> "<メモ>"     状態・担当を変えずに memo にタグを足す（検証役の「検証済み」など）
 #   tools/board.sh brief                             作業中・★・☎・件数だけの要約（UserPromptSubmit の hook が呼ぶ）
 #   tools/board.sh show                              ボードとフラグ一覧を表示（SessionStart の hook と人間）
+#   tools/board.sh drop    <genre/name> ["理由"]      人間が「捨てる」と決めた問題（todo に出さず claim も拒否。戻すのは release）
 # memo の「分類器で停止(n)」「不正解(n)」は、状態を変えても引き継ぐ（release で消える）
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,6 +34,7 @@ update() { # $1=chal $2=status $3=session $4=memo
   (
     flock 9
     cur="$(awk -F'\t' -v c="$1" '$1==c' "$board")"
+    if [ "$2" = claim ] && [ "$(cut -f2 <<<"$cur")" = drop ]; then echo "NG: $1 は drop（捨てる）。戻すなら release" >&2; exit 1; fi
     if [ "$2" = claim ] && [ -n "$cur" ]; then
       st="$(cut -f2 <<<"$cur")"; who="$(cut -f3 <<<"$cur")"
       if [ "$who" != "$3" ] && { [ "$st" = claim ] || [ "$st" = done ] || [ "$st" = submitted ] || [ "$st" = ask ]; }; then
@@ -134,7 +136,7 @@ todo() { # 未着手（board に無い）と stuck を配点の高い順に
     # flag.txt があっても stuck（提出して Incorrect）は出し直しの対象
     if [ -f "$d/flag.txt" ] && [ "$st" != stuck ]; then continue; fi
     memo="$(awk -F'\t' -v c="$c" '$1==c{print $5}' "$board")"
-    case "$st" in claim|done|submitted|ask) continue;; esac
+    case "$st" in claim|done|submitted|ask|drop) continue;; esac
     pts="$(grep -m1 -oE '配点: *[0-9]+' "$d/README.md" 2>/dev/null | grep -oE '[0-9]+' || true)"
     printf '%s\t%s\t%s\t%s\t%s\n' "${pts:-0}" "$c" "${st:-未着手}" "$memo" "$(label "$c")"
   done | sort -t$'\t' -k1,1nr -k2,2 | awk -F'\t' 'BEGIN{n=0} {n++; printf "  %3s点  %-32s %s %s %s\n",$1,$2,$5,$3,$4} END{if(!n) print "  (なし)"}'
@@ -169,6 +171,7 @@ case "${1:-show}" in
   ask) [ $# -ge 4 ] || { echo "usage: $0 ask <genre/name> <session> \"<依頼>\""; exit 1; }; update "$2" ask "$3" "$4";;
   todo) echo "== 未着手・stuck（配点の高い順。上から claim）=="; todo;;
   copy) [ $# -ge 2 ] || { echo "usage: $0 copy <genre/name>"; exit 1; }; copy_flag "$2";;
+  drop) [ $# -ge 2 ] || { echo "usage: $0 drop <genre/name> [理由]"; exit 1; }; update "$2" drop human "${3:-}";;
   memo) [ $# -ge 3 ] || { echo "usage: $0 memo <genre/name> \"<メモ>\""; exit 1; }; add_memo "$2" "$3";;
   brief) brief;;
   show) show;;

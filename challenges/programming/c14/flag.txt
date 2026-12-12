@@ -1,0 +1,1 @@
+FLAG{procurement_lifecycle_85cdf3af1da383dae6b2c71c}
