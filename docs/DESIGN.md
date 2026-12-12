@@ -1,7 +1,9 @@
 # 防衛省サイバーコンテスト U-25 学生大会 — 環境・AI運用設計
 
-> 本番: **2026-11-29（日）** オンライン・クイズ形式CTF（個人戦想定）
-> ⚠️ 生成AI・AIエージェント・自動提出の可否は**未確認**。当日までに公式ルール（募集要項・注意事項）を必ず読み、`docs/RULES.md` に原文を貼って本設計を合わせること。AIが禁止なら第3〜5章は使わず、第2章（ツール環境）とテンプレだけで戦う。
+> **11/29 以降:** §3〜5（Claude/Codex の運用）は [AGENT-DESIGN.md](AGENT-DESIGN.md)（v4: 司令塔1つ＋バックグラウンドのワーカー＋cockpit）に置き換える。ツール環境（§2）と練習の記録（§6〜7）はこのまま有効。
+
+> 本番: **2026-11-29（日）10:00〜18:00** オンライン・クイズ形式CTF（個人戦・27問・フラグ形式 `FLAG{...}`）
+> ⚠️ 生成AI・AIエージェント・自動提出の可否は公式ページに記載なし。**参加要領PDFで確認**し `docs/RULES.md` に追記すること。AIが禁止なら第3〜5章は使わず、第2章（ツール環境）とテンプレだけで戦う。
 
 ---
 
@@ -10,7 +12,7 @@
 クイズ形式CTFは「難問1つ」より**全問題を素早く広く取る**ゲーム。過去の一般大会ではAIで全自動に近い解き方をした上位層が満点付近に固まった、という報告がある。差がつくのは次の3点。
 
 1. **トリアージ速度** — 開始直後に全問を取り込み、配点・ジャンル・難易度で並べて並列に流す
-2. **並列度** — Claude Code と Codex を別問題に同時に当てる（人間は指揮と検証に回る）
+2. **並列度** — Claude Code のセッションを3〜4本、別問題に同時に当てる（人間は指揮と検証に回る）。Codex は使わない（11/28 決定）
 3. **誤答・ヒントの抑制** — フラグは必ずローカル再現で検証してから人間が提出。ヒント減点があるならヒントは最後の手段
 
 ## 1. 全体構成
@@ -19,7 +21,7 @@
 ┌────────────── 自分のPC ──────────────┐
 │  ブラウザ（スコアサーバー：人間のみ操作） │
 │                                       │
-│  Linux 作業環境（WSL2 / Ubuntu VM）     │
+│  Kali Linux（~/ctf に配置）            │
 │   ├─ cyber-contest/  ← このリポジトリ   │
 │   ├─ tmux: [claude] [codex] [shell]    │
 │   └─ Docker: ctf-toolbox コンテナ       │
@@ -27,15 +29,16 @@
 ```
 
 - **ローカル実行が前提**。クラウドのサンドボックスは外部ホストへの通信が制限され、問題サーバーに届かないことがある。
-- スコアサーバー（ログイン・提出）は**人間がブラウザで操作**。AIには触らせない（誤答・規約違反・攻撃と誤認されるリスク回避）。
+- スコアサーバーのログイン・提出は**人間がブラウザで操作**。問題文と配布ファイルの取り込みだけは、人間がログインした内蔵ブラウザで Claude が GET のみで行う（docs/OPS.md §4「解答用ページ（CTFd）の読み取り」）。
 - 問題ファイルは `challenges/<genre>/<name>/files/` に置き、AIはそこだけで作業する。
 
 ## 2. ツール環境
 
 ### 2.1 ベース
-- Ubuntu 24.04（WSL2 推奨。Mac なら OrbStack/UTM の Ubuntu）
-- tmux, git, Docker, Python 3.12 + uv, Node.js 22
-- Claude Code（`npm i -g @anthropic-ai/claude-code`）、Codex CLI（`npm i -g @openai/codex`）
+- Kali Linux rolling（amd64）。ワークスペースは日本語を含まないパス（`~/ctf`）に置く
+- Kali の python3 は 3.14 のため、`.venv` は uv で 3.12 に固定（pyc 解析用に 3.8/3.10/3.11/3.13 も導入）
+- tmux, git, Docker, uv, Node.js（Kali の apt 版）
+- Claude Code（導入済みなら setup.sh は触らない）、Codex CLI（`npm i -g @openai/codex`）
 
 ### 2.2 ジャンル別ツール（`tools/setup.sh` で一括導入）
 
@@ -88,6 +91,8 @@ claude                                     # 起動
 
 ## 4. Codex の運用設計
 
+> **11/28 決定: 当日は Codex を使わない。** Claude Code の並列セッションだけで戦う。Codex 本体と `~/.codex/ctf.config.toml` は残してあるので、方針を変えるなら `codex login` するだけで使える。
+
 ### 4.1 役割
 **並列ソルバー + セカンドオピニオン**。Claude と別の問題を解く。Claude が詰まった問題を独立に解かせ、答えが一致すれば信頼度が上がる。
 
@@ -122,30 +127,44 @@ claude                                     # 起動
 - Codex は未ログインのため未検証 → PC で `codex login` 後に `codex exec -p ctf` を1問試す
 - 解法例は `notes/practice/*.py`。再練習は `python3 tools/make-practice.py`（毎回別のフラグ・鍵で生成）
 
-## 6.5 高速化ツール（11/29 早朝に追加）
-AI を呼ぶ前に機械的に済ませられることを先に片付け、AI の往復回数を減らす。
+## 7. Kali での確認（11/28 夕方）
+- `~/ctf/.venv`（Python 3.14）を正式な venv とし、check.sh もそれを見るように変更。python libs OK
+- sudo 不要なものは導入済み: uv、pycdc/pycdas（`~/ctf/modccu25/tools/pycdc`）、Python 3.8/3.10/3.11/3.12/3.13（uv）、pyjwt・pefile・capstone・pyzipper
+- 練習5問を Kali 上で再生成して解き、5/5 一致（pyc 問題は 3.12 で生成・解析）
+- 残り MISS（sudo が必要）: gdb, foremost, steghide, stegseek, zsteg, pngcheck, tesseract, zbarimg, ghidra, jadx, docker, codex(node)
 
-| コマンド | 内容 |
-|---|---|
-| `tools/recon.sh <問題>...` | file / strings / xxd / binwalk / exiftool / 種類別（png・jpeg・zip・pcap・ELF）の下調べ＋フラグ直接検索＋quickwins を `work/recon.md` に書く。通信なし、5問で0.5秒 |
-| `tools/quickwins.py <問題>` | 単一・繰り返し鍵XOR（フラグ接頭辞を既知平文に）、RSA（小さいe・nが素数・p,q同梱）を数秒で試す |
-| `tools/flaggrep.sh <dir>` | 生バイト・UTF-16・gzip/zip内からフラグ形式を検索 |
-| `tools/run-all.sh -n 3 -a both` | 未解決の全問に recon → `claude -p "/solve"` / `codex exec` を並列実行。ログは `work/agent-*.log` |
-| `tools/status.sh` | 全問の 解決/進行中/未着手 とフラグを一覧 |
+## 7.1 公式例題8問での通し練習（11/28 18:22〜）
+- 6問（Web・Network・Crypto・Programming・Pwn・Forensics）は約5分で正解と一致
+- Misc（画像3枚の LSB にフラグ分割）: 統計だけ見て見落とし → `tools/lsb.py` を追加し、再試行で一致
+- OSINT（便名特定）: 画像から羽田 T3 → チャンギまでは Claude が特定。便名は公開フライトDBの検索が必要（WebSearch/ブラウザ）
+- 学び: forensics / rev エージェントと AGENTS.md の OSINT 節に追記済み
+- CTFd 取り込み（`tools/ctfd-export.js` → `tools/import-ctfd.py`）をローカルの模擬 CTFd で確認。.exe はブラウザに止められるので保存名に `.ctfdl` を付ける
 
-- フラグ形式が `flag{...}` 以外なら、最初に `export FLAG_PREFIX=XXXX`（例: `export FLAG_PREFIX=MOD`）。全ツールが従う。
-- `/solve` は最初に `work/recon.md` を読むように変更済み。
-- 練習5問（seed 7）では、**AIを使わず recon だけで4問**（RSA小e・XOR・png末尾zip・多重エンコード）のフラグ候補が出た。残る rev（pyc）だけ AI に回せばよい。
+## 7.2 公式過去問4問（mod.go.jp「過去問を紹介！」）
+| 問題 | ジャンル | 解法 | 結果 |
+|---|---|---|---|
+| 三角の綻び | Programming | C の %3→%2・ループ境界・1始まりの行を直して実行 | `flag{32064}` 一致 |
+| 怪しい名前解決 | Network | exfil.<base32>.internal-sys.local を連結して base32 | `flag{dn5_tunn3l_3xf1l}` 一致 |
+| 二重の格子 | Crypto | ヴィジュネル(CRYPTO) → KEY IS MONARCHY → Playfair | `flag{queenvictoria}` 一致（**小文字**。大文字で出すと誤答だった） |
+| 刻まれし証 | Forensics | SQLite の削除済みレコード（freelist）に base64 | `flag{d3l3t3d_s3cr3t_m3ss4g3}` 一致 |
 
-**本番の流れ（推奨）**
-1. 全問を `new-chal.sh` で取り込む → `export FLAG_PREFIX=...` → `tools/recon.sh challenges/*/*/`
-2. `grep -A3 -E '直接ヒット|quickwins|多重エンコード' challenges/*/*/work/recon.md` で即答候補を拾い、検証して提出
-3. 残りを `tools/run-all.sh -n 3 -a both`（並列数はレート制限を見て調整）。重い問題は対話の `claude` で `/solve`
-4. `tools/status.sh` で回収 → フラグを検証して人間が提出
+→ recon.py の初手だけで公式例題＋過去問 12問中 11問のフラグ候補が出る（残り OSINT は Web 検索が必要）。
 
-## 7. 残タスク（本番まで）
-0. **最優先**：事務局メールの参加要領PDFを読み、生成AIの利用可否を確認（未確認のまま）
-1. 公式ルール原文を `docs/RULES.md` に記録し、AI利用可否・ヒント減点・誤答ペナルティ・フラグ形式を確定
-2. Linux 環境で `tools/setup.sh` → `tools/check.sh`
-3. 過去問で通し練習1回、設定を微調整
-4. GitHub に private リポジトリを作って push（コンテナが消えても残るように）
+## 7.3 想定トラブルと対策（11/28 見直し）
+| 想定 | 影響 | 対策（済み = ✔） |
+|---|---|---|
+| 開始直後の CTFd 混雑・取り込み失敗 | 全問の着手が遅れる | ✔ zip 1つで取り込み・差分取得（ctfd-sync.sh）。失敗したら数分おいて再実行 |
+| ブラウザの複数ダウンロードが止まる | 配布ファイルが揃わない | ✔ zip 1本化。止まったら ctfd-sync.sh が一時ファイルを報告 |
+| 連続誤答で5分ロック | 提出が止まる | ✔ 再現済みだけ提出、★提出待ち一覧、submitted ok/ng 記録、別候補は flag.txt 2行目 |
+| フラグの大文字小文字・行番号の数え方 | 正解なのに誤答 | ✔ AGENTS.md に判断ルール（過去問の実例つき） |
+| solve.py が範囲外ホストに接続 | 規約違反の恐れ | ✔ scope_guard が実行する .py の中の接続先も確認 |
+| Claude の利用上限 | 後半に解けなくなる | ✔ recon（LLM 不使用）を先に全問へ。簡単な問題は recon の候補を検証するだけ |
+| メモリ不足（7GB で Ghidra＋ブラウザ＋複数セッション） | フリーズ | ✔ Ghidra はロックで1本・1.5GB 上限。当日はほかのアプリを閉じる |
+| VPN 切断 | 問題サーバーに届かない | openvpn の ping-restart で自動再接続。`~/ctf/vpn/status.sh` で確認、切れたら connect.sh を再実行 |
+| 画面ロック・スリープ | VPN・セッション停止 | 当日朝に電源設定でスリープを無効化（チェックリスト） |
+| 同じファイルを複数セッションが編集 | 上書き | ✔ board.sh claim で問題単位に排他。共通ファイルは担当を決めてから |
+
+## 8. 残タスク（本番まで）
+1. ~~参加要領PDF~~ / ~~VPN 接続テスト~~ / ~~setup.sh（MISS 0）~~ 完了
+2. ~~Codex~~ 当日は使わない（11/28 決定。設定は残置）
+3. 当日: VPN → CTFd ログイン（人間）→ Claude が取り込み（ctfd-export.js / import-ctfd.py --add-scope）→ /triage

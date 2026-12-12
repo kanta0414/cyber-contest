@@ -1,0 +1,1 @@
+FLAG{r4ce_won_the_two_person_rule}

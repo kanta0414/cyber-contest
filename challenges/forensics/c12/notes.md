@@ -1,0 +1,1 @@
+- 隠し文字の Base64 → SILENT_PHOENIX。IRON CRANE(別段落の古いメモ)は囮とみる。確信度: 高

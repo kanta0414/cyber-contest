@@ -1,0 +1,20 @@
+# WebFetch で「読むだけ」なら許可する参照サイト（人間が編集）。scope.txt とは別。
+# - ここに書いたホストは WebFetch（GET での閲覧）だけ許可する。curl / nc / python などの Bash からの通信は scope.txt のみ
+# - 先頭が「.」の行はサブドメインも含む（.wikipedia.org → ja.wikipedia.org, en.wikipedia.org）
+# - 問題サーバー・スコアサーバー（CTFd）は書かない。問題文や配布ファイルの中身を URL に入れて送らない
+# 脆弱性・CVSS
+nvd.nist.gov
+www.cve.org
+cve.mitre.org
+cwe.mitre.org
+attack.mitre.org
+www.first.org
+www.exploit-db.com
+# プロトコル・仕様・コマンド
+datatracker.ietf.org
+www.rfc-editor.org
+man7.org
+docs.python.org
+gtfobins.github.io
+# 一般知識（OSINT の裏取り）
+.wikipedia.org

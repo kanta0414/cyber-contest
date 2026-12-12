@@ -1,2 +1,14 @@
 # 問題文で接続先として指定されたホストだけを1行ずつ書く（人間が編集）
 # スコアサーバーは書かない
+forensics-04.ctfd.contest  # forensics/c24-isr-bay-7
+misc-02.ctfd.contest  # misc/c16
+network-03.ctfd.contest  # network/c25
+programming-01.ctfd.contest  # programming/c14
+programming-02.ctfd.contest  # programming/c26
+programming-03.ctfd.contest  # programming/c15
+pwn-01.ctfd.contest  # pwn/c13
+pwn-03.ctfd.contest  # pwn/c18
+pwn-04.ctfd.contest  # pwn/c27
+web-02.ctfd.contest  # web/c8
+web-03.ctfd.contest  # web/c9
+web-04.ctfd.contest  # web/c28

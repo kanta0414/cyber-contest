@@ -1,0 +1,1 @@
+- app.min.js のインライン source map の元ソース(app.js)のコメントにフラグ。solve.py で再現。index.html の FLAG{test-flag-do-not-use} は囮。確信度: 高
